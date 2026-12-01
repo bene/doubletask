@@ -1,0 +1,21 @@
+{
+  "name": "@doubletask/mono",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "deno task --filter @doubletask/cli dev",
+    "build": "deno task typecheck && deno task --filter @doubletask/cli build",
+    "start": "deno run -A .output/server/index.mjs",
+    "preview": "deno task --filter @doubletask/cli preview",
+    "lint": "oxlint",
+    "typecheck": "deno task --members --if-present typecheck"
+  },
+  "devDependencies": {
+    "oxlint": "^1.93.0",
+    "typescript": "~7.0.2"
+  }
+}

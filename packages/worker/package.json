@@ -1,0 +1,19 @@
+{
+  "name": "@doubletask/worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@doubletask/shared": "workspace:*",
+    "db0": "^0.4.2",
+    "nitro": "^3.0.261103-rc",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4",
+    "typescript": "~7.0.2"
+  }
+}

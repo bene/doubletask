@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>DoubleTask</title>
+    <meta name="description" content="Plan tomorrow with your buddy, work side by side, and keep your streak alive. Body doubling, digitalized." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8f7fc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191622" media="(prefers-color-scheme: dark)" />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+
+    <!-- iOS standalone -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DoubleTask" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Social -->
+    <meta property="og:title" content="DoubleTask — body doubling for your to-dos" />
+    <meta property="og:description" content="Plan tomorrow with your buddy, work side by side, keep the streak." />
+    <meta property="og:image" content="/pwa-512x512.png" />
+
+    <script>
+      // Apply the saved theme before first paint (same storage key as HeroUI's useTheme).
+      (function () {
+        try {
+          var t = localStorage.getItem("heroui-theme") || "system";
+          if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          document.documentElement.classList.add(t);
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>DoubleTask needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
