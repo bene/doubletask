@@ -51,4 +51,14 @@ deno task typecheck
 
 Push notifications and service workers need a secure context, so use `localhost` or HTTPS.
 
+### Deploying with Docker / Dokploy
+
+The `Dockerfile` builds the app and runs the Nitro server on Deno as a non-root user, on port `3000`. `GET /api/health` backs the container health check.
+
+- **Mount a persistent volume at `/app/.data`.** The SQLite database lives there. Without the volume, every redeploy wipes all data.
+- Set `VAPID_SUBJECT`. Also set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` if you don't want the keys tied to the database.
+- Run a **single replica**. SQLite, the in-process SSE bus and the scheduled reminders all assume one instance.
+
+In Dokploy: create an Application, set *Build Type* to **Dockerfile**, add a volume mount at `/app/.data`, then add a domain with HTTPS pointing to container port `3000`.
+
 The `reminders:plan` task runs every 5 minutes. It sends a push at 9 PM, local time, to anyone who hasn't planned tomorrow yet. In dev you can trigger it manually at `/_nitro/tasks/reminders:plan`.
