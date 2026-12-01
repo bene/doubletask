@@ -1,0 +1,122 @@
+export type TaskStatus = "todo" | "doing" | "done";
+
+export interface Task {
+  id: string;
+  date: string;
+  title: string;
+  status: TaskStatus;
+  position: number;
+  /** Added after the plan for its day was locked — doesn't count toward streaks. */
+  late: boolean;
+  startedAt: number | null;
+  completedAt: number | null;
+  createdAt: number;
+}
+
+export interface Prefs {
+  notifyStart: boolean;
+  notifyFinish: boolean;
+  notifyCheer: boolean;
+  notifyReminder: boolean;
+}
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  timezone: string;
+  color: string;
+  createdAt: number;
+}
+
+export interface Me extends PublicUser {
+  email: string;
+  inviteCode: string;
+  prefs: Prefs;
+  buddy: PublicUser | null;
+  pairedAt: number | null;
+}
+
+export interface DayBoard {
+  date: string;
+  tasks: Task[];
+  /** Epoch ms at which the plan for this day locks (10 PM the evening before). */
+  lockAt: number;
+  /** Whether new planned tasks can still be added / removed. */
+  editable: boolean;
+}
+
+export interface StreakInfo {
+  current: number;
+  longest: number;
+  todayComplete: boolean;
+  /** Streak is alive but today isn't complete yet. */
+  atRisk: boolean;
+}
+
+export interface PersonOverview {
+  user: PublicUser;
+  today: DayBoard;
+  tomorrow: DayBoard;
+  streak: StreakInfo;
+  online: boolean;
+}
+
+export interface Overview {
+  me: PersonOverview;
+  buddy: PersonOverview | null;
+  duoStreak: number;
+  serverTime: number;
+}
+
+export interface DayStat {
+  date: string;
+  planned: number;
+  done: number;
+}
+
+export interface History {
+  user: PublicUser;
+  today: string;
+  days: DayStat[];
+  streak: StreakInfo;
+  totalDone: number;
+  perfectDays: number;
+}
+
+export type ActivityType =
+  | "task_started"
+  | "task_finished"
+  | "all_done"
+  | "cheer"
+  | "nudge"
+  | "paired"
+  | "unpaired";
+
+export interface Activity {
+  id: string;
+  type: ActivityType;
+  actorId: string;
+  actorName: string;
+  taskTitle: string | null;
+  emoji: string | null;
+  meta: { done?: number; total?: number; streak?: number } | null;
+  createdAt: number;
+  read: boolean;
+}
+
+export type ServerEvent =
+  | { type: "hello"; userId: string }
+  | { type: "tasks"; userId: string }
+  | { type: "activity"; activity: Activity }
+  | { type: "buddy" }
+  | { type: "presence"; userId: string; online: boolean };
+
+export const CHEER_EMOJIS = ["👏", "🔥", "💪", "🎉", "☕️", "🫶"] as const;
+export type CheerEmoji = (typeof CHEER_EMOJIS)[number];
+
+export const LIMITS = {
+  titleMax: 140,
+  tasksPerDay: 25,
+  nameMax: 40,
+  passwordMin: 8,
+} as const;

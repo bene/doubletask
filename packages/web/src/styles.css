@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@layer theme {
+  :root,
+  [data-theme="light"] {
+    --radius: 0.75rem;
+    --accent: oklch(0.56 0.22 285);
+    --accent-foreground: oklch(0.99 0 0);
+    --background: oklch(0.982 0.006 285);
+    /* The buddy's identity color — always paired with their name, never alone. */
+    --buddy: oklch(0.67 0.17 40);
+    --buddy-foreground: oklch(0.99 0 0);
+    --flame: oklch(0.7 0.19 50);
+    --heat-empty: oklch(0.93 0.008 285);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --accent: oklch(0.7 0.17 285);
+    --accent-foreground: oklch(0.16 0.02 285);
+    --background: oklch(0.16 0.014 285);
+    --surface: oklch(0.205 0.016 285);
+    --buddy: oklch(0.75 0.15 45);
+    --buddy-foreground: oklch(0.18 0.03 45);
+    --flame: oklch(0.78 0.17 60);
+    --heat-empty: oklch(0.26 0.014 285);
+  }
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-buddy: var(--buddy);
+  --color-buddy-foreground: var(--buddy-foreground);
+  --color-buddy-soft: color-mix(in oklab, var(--buddy) 16%, transparent);
+  --color-flame: var(--flame);
+  --color-heat-empty: var(--heat-empty);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+    overscroll-behavior-y: none;
+  }
+
+  /* Installed app with Window Controls Overlay: keep content clear of the title bar. */
+  .titlebar {
+    display: none;
+  }
+
+  @media (display-mode: window-controls-overlay) {
+    .titlebar {
+      display: flex;
+      position: fixed;
+      top: env(titlebar-area-y, 0);
+      left: env(titlebar-area-x, 0);
+      width: env(titlebar-area-width, 100%);
+      height: env(titlebar-area-height, 0);
+      app-region: drag;
+      -webkit-app-region: drag;
+      z-index: 50;
+    }
+    .wco-offset {
+      padding-top: env(titlebar-area-height, 0);
+    }
+  }
+
+  @media (display-mode: standalone) {
+    /* Feels more native when installed: no accidental text selection on chrome. */
+    nav,
+    header {
+      user-select: none;
+    }
+  }
+}
+
+@layer components {
+  .button {
+    @apply font-semibold;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@keyframes doing-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--pulse-color, var(--accent)) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--pulse-color, var(--accent)) 0%, transparent);
+  }
+}
+
+@utility animate-doing {
+  animation: doing-pulse 2s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 320ms var(--ease-out-quart, ease-out) both;
+}
+
+@keyframes float-up {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-48px) scale(1.4);
+    opacity: 0;
+  }
+}
+
+@utility animate-float-up {
+  animation: float-up 900ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-doing,
+  .animate-pop,
+  .animate-float-up {
+    animation: none;
+  }
+}
+
+@layer components {
+  .card__title {
+    @apply font-bold tracking-tight;
+  }
+}
