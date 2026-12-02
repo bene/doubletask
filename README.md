@@ -42,7 +42,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 The `DoubleTaskWidget` extension (WidgetKit, iOS 17+) has two widgets:
 
 - **Today** (small, medium): your and your buddy's progress rings for today, what each of you is working on right now, and personal and duo streaks.
-- **Heatmaps** (medium, large): both calendar heatmaps, sized to fit the widget, using the same color ramp as the Progress page.
+- **Heatmaps** (small, medium, large): both calendar heatmaps, sized to fit the widget, using the same color ramp as the Progress page.
 
 The widgets fetch `GET /api/widget` themselves, every 15 minutes (Today) or 30 minutes (Heatmaps), and right after midnight. The app also asks them to reload whenever the overview changes and when it goes to the background. They get the API URL and session token from the app through the `group.app.doubletask` App Group: the token is stored in the shared keychain, the URL and the last response in shared defaults. When the server can't be reached, they show the last response with an offline marker.
 

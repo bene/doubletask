@@ -13,7 +13,7 @@ struct HeatmapWidget: Widget {
         }
         .configurationDisplayName("Heatmaps")
         .description("Your and your buddy's streak calendars.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -24,7 +24,13 @@ struct HeatmapWidgetView: View {
     var body: some View {
         switch entry.state {
         case let .loaded(data, stale):
-            if family == .systemLarge {
+            switch family {
+            case .systemSmall:
+                VStack(spacing: 8) {
+                    CompactPersonHeatmap(person: data.me, who: .me, stale: stale)
+                    CompactPersonHeatmap(person: data.buddy, who: .buddy)
+                }
+            case .systemLarge:
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 4) {
                         Text("Streaks").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -39,7 +45,7 @@ struct HeatmapWidgetView: View {
                     PersonHeatmap(person: data.buddy, who: .buddy, maxCell: 14)
                     Legend()
                 }
-            } else {
+            default:
                 HStack(spacing: 14) {
                     PersonHeatmap(person: data.me, who: .me, maxCell: 11, stale: stale)
                     PersonHeatmap(person: data.buddy, who: .buddy, maxCell: 11)
@@ -71,6 +77,45 @@ private struct PersonHeatmap: View {
             } else {
                 Text("Invite a buddy to see their streaks here.")
                     .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+}
+
+/// Small widget: the name shrinks to an initial in a side column so the grid gets the full height.
+private struct CompactPersonHeatmap: View {
+    let person: WidgetData.Person?
+    let who: Who
+    var stale = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            VStack(spacing: 3) {
+                Text(String((person?.firstName ?? "?").prefix(1)).uppercased())
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(Palette.color(who), in: Circle())
+                if let person {
+                    VStack(spacing: 0) {
+                        Image(systemName: "flame.fill").foregroundStyle(person.streak > 0 ? .orange : .secondary)
+                        Text("\(person.streak)").monospacedDigit()
+                    }
+                    .font(.caption2.weight(.semibold))
+                }
+                if stale { StaleBadge() }
+            }
+            .frame(width: 22)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(person.map { "\($0.firstName), \($0.streak)-day streak" } ?? "No buddy yet")
+
+            if let person {
+                HeatmapGrid(days: person.days, today: person.today, who: who, maxCell: 8)
+            } else {
+                Text("Invite a buddy")
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -143,6 +188,12 @@ private struct Legend: View {
     private func swatch(_ level: Int) -> some View {
         RoundedRectangle(cornerRadius: 2).fill(Palette.heat(.me, level: level)).frame(width: 9, height: 9)
     }
+}
+
+#Preview(as: .systemSmall) {
+    HeatmapWidget()
+} timeline: {
+    DoubleTaskEntry(date: .now, state: .loaded(.preview, stale: false))
 }
 
 #Preview(as: .systemMedium) {
