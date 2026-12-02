@@ -83,6 +83,29 @@ export interface History {
   perfectDays: number;
 }
 
+/** One person's slice of the iOS home screen widgets. */
+export interface WidgetPerson {
+  name: string;
+  /** Their local date (each person's "today" follows their own time zone). */
+  today: string;
+  /** Planned tasks for today; extras don't count. */
+  planned: number;
+  done: number;
+  /** Title of the task they're working on right now. */
+  doing: string | null;
+  streak: number;
+  /** Recent days, oldest first, for the calendar heatmap. */
+  days: DayStat[];
+}
+
+/** Compact snapshot the widgets fetch on their own refresh schedule. */
+export interface WidgetData {
+  me: WidgetPerson;
+  buddy: WidgetPerson | null;
+  duoStreak: number;
+  serverTime: number;
+}
+
 export type ActivityType =
   | "task_started"
   | "task_finished"

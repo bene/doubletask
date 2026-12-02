@@ -12,6 +12,7 @@ import { toast } from "@heroui/react";
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError, isQueued, type Queued } from "./api";
 import { celebrate } from "./celebrate";
+import { setSessionToken } from "./native";
 import { addPending, applyPending } from "./pending";
 import { haptic, postToServiceWorker } from "./pwa";
 
@@ -270,6 +271,7 @@ export function useSaveProfile() {
 
 export async function signOut(qc: QueryClient) {
   await api("/auth/logout", { body: {} }).catch(() => undefined);
+  await setSessionToken(null);
   postToServiceWorker({ type: "CLEAR_API_CACHE" });
   qc.clear();
   qc.setQueryData(meQuery.queryKey, null);

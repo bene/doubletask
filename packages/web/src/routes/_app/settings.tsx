@@ -23,6 +23,7 @@ import { InstallCard } from "../../components/PwaPrompts";
 import { UserAvatar } from "../../components/UserAvatar";
 import { api } from "../../lib/api";
 import { firstName } from "../../lib/format";
+import { isNative } from "../../lib/native";
 import { disablePush, enablePush, getPushState, isStandalone, type PushState } from "../../lib/pwa";
 import { meQuery, signOut, useSaveProfile } from "../../lib/queries";
 import { useAppTheme } from "../../lib/theme";
@@ -74,7 +75,9 @@ const PUSH_COPY: Record<PushState, string> = {
   unsubscribed: "Off for this device.",
   default: "Get a heads-up when your buddy starts or finishes a task.",
   denied: "Blocked in your browser settings. Allow notifications for this site to turn them on.",
-  unsupported: "This browser doesn't support push notifications.",
+  unsupported: isNative
+    ? "Push notifications aren't available in the app yet."
+    : "This browser doesn't support push notifications.",
   "needs-install": "On iPhone and iPad, install DoubleTask to your Home Screen first.",
 };
 

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { deleteCookie, getCookie, setCookie, type H3Event } from "nitro/h3";
+import { deleteCookie, getCookie, getQuery, setCookie, type H3Event } from "nitro/h3";
 import { get, run } from "./db.ts";
 import { fail } from "./http.ts";
 import type { UserRow } from "./users.ts";
@@ -28,6 +28,22 @@ export async function verifyPassword(password: string, stored: string) {
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");
 
+/** The native apps can't rely on cookies (different origin), so they send a bearer token instead. */
+const isNativeClient = (event: H3Event) => event.req.headers.get("x-doubletask-client") === "native";
+
+function sessionToken(event: H3Event): string | undefined {
+  const cookie = getCookie(event, COOKIE);
+  if (cookie) return cookie;
+  const bearer = event.req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  if (bearer) return bearer;
+  // EventSource can't set headers, so the live stream accepts the token as a query parameter.
+  if (event.url.pathname === "/api/events") {
+    const { token } = getQuery(event);
+    if (typeof token === "string" && token) return token;
+  }
+  return undefined;
+}
+
 export async function startSession(event: H3Event, userId: string) {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
@@ -42,10 +58,11 @@ export async function startSession(event: H3Event, userId: string) {
     path: "/",
     maxAge: SESSION_TTL / 1000,
   });
+  if (isNativeClient(event)) event.res.headers.set("x-session-token", token);
 }
 
 export async function endSession(event: H3Event) {
-  const token = getCookie(event, COOKIE);
+  const token = sessionToken(event);
   if (token) await run("DELETE FROM sessions WHERE token_hash = ?", sha256(token));
   deleteCookie(event, COOKIE, { path: "/" });
 }
@@ -53,7 +70,7 @@ export async function endSession(event: H3Event) {
 export async function currentUser(event: H3Event): Promise<UserRow | undefined> {
   const cached = event.context.user as UserRow | undefined;
   if (cached) return cached;
-  const token = getCookie(event, COOKIE);
+  const token = sessionToken(event);
   if (!token) return;
   const user = await get<UserRow>(
     `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
