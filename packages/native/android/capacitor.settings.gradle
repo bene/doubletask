@@ -9,6 +9,9 @@ project(':capacitor-app').projectDir = new File('../../../node_modules/.deno/@ca
 include ':capacitor-haptics'
 project(':capacitor-haptics').projectDir = new File('../../../node_modules/.deno/@capacitor+haptics@9.0.0/node_modules/@capacitor/haptics/android')
 
+include ':capacitor-keyboard'
+project(':capacitor-keyboard').projectDir = new File('../../../node_modules/.deno/@capacitor+keyboard@9.0.0/node_modules/@capacitor/keyboard/android')
+
 include ':capacitor-preferences'
 project(':capacitor-preferences').projectDir = new File('../../../node_modules/.deno/@capacitor+preferences@9.0.2/node_modules/@capacitor/preferences/android')
 

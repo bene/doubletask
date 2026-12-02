@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { formatDuration, formatTime } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { useDeleteTask, useUpdateTask } from "../lib/queries";
+import { InfoTip } from "./InfoTip";
 
 /** Live "in progress for 12m" / "done at 11:42" line under a task title. */
 export function TaskMeta({ task, accent }: { task: Task; accent: "text-accent" | "text-buddy" }) {
@@ -32,14 +33,11 @@ export function TaskMeta({ task, accent }: { task: Task; accent: "text-accent" |
     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
       {meta}
       {task.late && (
-        <Tooltip delay={200}>
-          <Tooltip.Trigger>
-            <Chip size="sm" variant="soft" color="warning" className="h-5 text-[11px]">
-              Extra
-            </Chip>
-          </Tooltip.Trigger>
-          <Tooltip.Content showArrow>Added after the 10 PM deadline — doesn't count toward the streak.</Tooltip.Content>
-        </Tooltip>
+        <InfoTip delay={200} tip="Added after the 10 PM deadline — doesn't count toward the streak.">
+          <Chip size="sm" variant="soft" color="warning" className="h-5 text-[11px]">
+            Extra
+          </Chip>
+        </InfoTip>
       )}
     </div>
   );
