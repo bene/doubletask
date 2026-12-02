@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck:package": "tsc --noEmit"
   },
   "dependencies": {
     "@doubletask/shared": "workspace:*",
