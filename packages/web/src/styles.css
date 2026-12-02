@@ -79,11 +79,44 @@
       user-select: none;
     }
   }
+
+  /* Phones in landscape: keep content out from under the notch. */
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  /* Native apps (classes set in lib/native.ts): no text selection, callouts or link dragging, except where you type. */
+  .native body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .native :is(input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .native :is(a, img) {
+    -webkit-user-drag: none;
+  }
+
+  /* Android's web view shrinks to sit above the keyboard, which would float the tab bar on top of it. */
+  @media (pointer: coarse) {
+    .native body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .tab-bar {
+      display: none;
+    }
+  }
 }
 
 @layer components {
   .button {
     @apply font-semibold;
+  }
+
+  /* Clear the status bar and notch when installed or in the native apps. */
+  .toast-region--top {
+    top: calc(env(safe-area-inset-top) + 1rem);
   }
 }
 

@@ -3,7 +3,8 @@
   "appName": "DoubleTask",
   "webDir": "www",
   "ios": {
-    "contentInset": "never"
+    "contentInset": "never",
+    "allowsLinkPreview": false
   },
   "plugins": {
     "SystemBars": { "initialViewportFitValueHint": "cover" }
