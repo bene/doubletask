@@ -142,6 +142,40 @@
   animation: doing-pulse 2s ease-in-out infinite;
 }
 
+@property --shine-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes shine-spin {
+  to {
+    --shine-angle: 360deg;
+  }
+}
+
+/* A faint ring with a bright highlight that travels around the parent's edge. */
+@utility shine-border {
+  --shine-base: color-mix(in oklab, var(--shine-color, var(--accent)) 30%, transparent);
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--shine-angle),
+    var(--shine-base) 0%,
+    var(--shine-base) 55%,
+    var(--shine-color, var(--accent)) 80%,
+    color-mix(in oklab, var(--shine-color, var(--accent)) 50%, white) 88%,
+    var(--shine-base) 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: shine-spin 3.5s linear infinite;
+}
+
 @keyframes pop-in {
   0% {
     transform: scale(0.6);
@@ -177,6 +211,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-doing,
+  .shine-border,
   .animate-pop,
   .animate-float-up {
     animation: none;

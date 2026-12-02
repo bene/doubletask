@@ -50,9 +50,9 @@ export function BuddyLiveCard({ buddy, onOpen }: { buddy: PersonOverview; onOpen
   return (
     <Card
       className="relative overflow-hidden"
-      style={{ "--pulse-color": "var(--buddy)" } as React.CSSProperties}
+      style={{ "--pulse-color": "var(--buddy)", "--shine-color": "var(--buddy)" } as React.CSSProperties}
     >
-      {current && <div className="absolute inset-x-0 top-0 h-1 animate-pulse bg-buddy" aria-hidden />}
+      {current && <div className="shine-border" aria-hidden />}
       <Card.Content className="flex flex-row items-center gap-4">
         <button
           type="button"
