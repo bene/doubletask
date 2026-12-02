@@ -35,8 +35,8 @@ export function ActivityBell() {
         )}
       </Badge.Anchor>
       <Drawer.Backdrop variant="blur">
-        <Drawer.Content placement={desktop ? "right" : "bottom"} className={desktop ? "w-[420px]" : "max-h-[85dvh]"}>
-          <Drawer.Dialog>
+        <Drawer.Content placement={desktop ? "right" : "bottom"}>
+          <Drawer.Dialog className={desktop ? "w-[420px]" : "max-h-[85dvh]"}>
             {!desktop && <Drawer.Handle />}
             <Drawer.CloseTrigger />
             <Drawer.Header>
