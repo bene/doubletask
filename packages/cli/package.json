@@ -8,7 +8,7 @@
     "build": "vite build",
     "build:native": "vite build --mode native",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck:package": "tsc --noEmit"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
