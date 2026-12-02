@@ -6,5 +6,11 @@ project(':capacitor-android').projectDir = new File('../../../node_modules/.deno
 include ':capacitor-app'
 project(':capacitor-app').projectDir = new File('../../../node_modules/.deno/@capacitor+app@9.0.2/node_modules/@capacitor/app/android')
 
+include ':capacitor-haptics'
+project(':capacitor-haptics').projectDir = new File('../../../node_modules/.deno/@capacitor+haptics@9.0.0/node_modules/@capacitor/haptics/android')
+
 include ':capacitor-preferences'
 project(':capacitor-preferences').projectDir = new File('../../../node_modules/.deno/@capacitor+preferences@9.0.2/node_modules/@capacitor/preferences/android')
+
+include ':capacitor-share'
+project(':capacitor-share').projectDir = new File('../../../node_modules/.deno/@capacitor+share@9.0.2/node_modules/@capacitor/share/android')

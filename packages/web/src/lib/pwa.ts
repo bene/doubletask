@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
-import { isNative } from "./native";
+import { isNative, nativeHaptic, nativeShare } from "./native";
 
 // ---------------------------------------------------------------------------
 // Install prompt (captured as early as possible — see main.tsx)
@@ -149,7 +149,10 @@ export async function persistStorage() {
 }
 
 export async function shareOrCopy(data: { title: string; text: string; url: string }) {
-  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+  if (isNative) {
+    const result = await nativeShare(data);
+    if (result !== "failed") return result;
+  } else if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
     try {
       await navigator.share(data);
       return "shared" as const;
@@ -163,7 +166,9 @@ export async function shareOrCopy(data: { title: string; text: string; url: stri
 
 export function haptic(pattern: number | number[] = 12) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  navigator.vibrate?.(pattern);
+  // Single taps are light impacts; patterns mark something worth celebrating.
+  if (isNative) nativeHaptic(Array.isArray(pattern) ? "success" : "tap");
+  else navigator.vibrate?.(pattern);
 }
 
 export function postToServiceWorker(message: { type: string }) {

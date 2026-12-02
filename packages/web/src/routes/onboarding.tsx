@@ -99,7 +99,7 @@ function AddBuddy({ me }: { me: Me }) {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Your code</p>
-              <p className="font-mono text-3xl font-bold tracking-[0.2em]">{me.inviteCode}</p>
+              <p className="font-mono text-3xl font-bold tracking-[0.2em] select-text">{me.inviteCode}</p>
               <p className="mt-1 text-xs text-muted">Scan in person, or share the link.</p>
             </div>
           </div>

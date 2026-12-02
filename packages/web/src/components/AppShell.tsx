@@ -129,7 +129,7 @@ export function AppShell() {
 
       {/* Mobile tab bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-separator/60 bg-background/85 pb-safe backdrop-blur-xl lg:hidden"
+        className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-separator/60 bg-background/85 pb-safe backdrop-blur-xl lg:hidden"
         aria-label="Main"
       >
         <div className="mx-auto flex max-w-md px-2 pt-1.5">{NAV.map((item) => navLink(item, "bottom"))}</div>

@@ -13,7 +13,9 @@ let package = Package(
     dependencies: [
         .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios"),
         .package(name: "CapacitorApp", path: "../../../../../node_modules/.deno/@capacitor+app@9.0.2/node_modules/@capacitor/app"),
-        .package(name: "CapacitorPreferences", path: "../../../../../node_modules/.deno/@capacitor+preferences@9.0.2/node_modules/@capacitor/preferences")
+        .package(name: "CapacitorHaptics", path: "../../../../../node_modules/.deno/@capacitor+haptics@9.0.0/node_modules/@capacitor/haptics"),
+        .package(name: "CapacitorPreferences", path: "../../../../../node_modules/.deno/@capacitor+preferences@9.0.2/node_modules/@capacitor/preferences"),
+        .package(name: "CapacitorShare", path: "../../../../../node_modules/.deno/@capacitor+share@9.0.2/node_modules/@capacitor/share")
     ],
     targets: [
         .target(
@@ -21,7 +23,9 @@ let package = Package(
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios"),
                 .product(name: "CapacitorApp", package: "CapacitorApp"),
-                .product(name: "CapacitorPreferences", package: "CapacitorPreferences")
+                .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
+                .product(name: "CapacitorPreferences", package: "CapacitorPreferences"),
+                .product(name: "CapacitorShare", package: "CapacitorShare")
             ]
         )
     ]

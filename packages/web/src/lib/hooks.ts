@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { isNative, setKeepAwake } from "./native";
 
 /** Re-render every `intervalMs` with the current time. */
 export function useNow(intervalMs = 1000) {
@@ -21,11 +22,16 @@ const subscribeOnline = (cb: () => void) => {
 
 export const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine);
 
-/** Keep the screen on while `active` (Screen Wake Lock API). */
+/** Keep the screen on while `active` (Screen Wake Lock API, or the native idle timer in the apps). */
 export function useWakeLock(active: boolean) {
   const [locked, setLocked] = useState(false);
   useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
+    if (!active) return;
+    if (isNative) {
+      setKeepAwake(true);
+      return () => setKeepAwake(false);
+    }
+    if (!("wakeLock" in navigator)) return;
     let sentinel: WakeLockSentinel | undefined;
     let cancelled = false;
     const acquire = async () => {
@@ -49,5 +55,8 @@ export function useWakeLock(active: boolean) {
       setLocked(false);
     };
   }, [active]);
-  return { supported: typeof navigator !== "undefined" && "wakeLock" in navigator, locked };
+  return {
+    supported: isNative || (typeof navigator !== "undefined" && "wakeLock" in navigator),
+    locked: isNative ? active : locked,
+  };
 }

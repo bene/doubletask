@@ -25,6 +25,7 @@
 		D0B1E7A50000000000000013 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B1E7A5000000000000000A /* WidgetStore.swift */; };
 		D0B1E7A50000000000000014 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B1E7A5000000000000000A /* WidgetStore.swift */; };
 		D0B1E7A50000000000000015 /* WidgetBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B1E7A5000000000000000B /* WidgetBridgePlugin.swift */; };
+		D0B1E7A50000000000000022 /* NativeUIPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B1E7A50000000000000021 /* NativeUIPlugin.swift */; };
 		D0B1E7A50000000000000016 /* DoubleTaskWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0B1E7A5000000000000000D /* DoubleTaskWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -73,6 +74,7 @@
 		D0B1E7A50000000000000009 /* DoubleTaskWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DoubleTaskWidget.entitlements; sourceTree = "<group>"; };
 		D0B1E7A5000000000000000A /* WidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStore.swift; sourceTree = "<group>"; };
 		D0B1E7A5000000000000000B /* WidgetBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridgePlugin.swift; sourceTree = "<group>"; };
+		D0B1E7A50000000000000021 /* NativeUIPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeUIPlugin.swift; sourceTree = "<group>"; };
 		D0B1E7A5000000000000000C /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		D0B1E7A5000000000000000D /* DoubleTaskWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DoubleTaskWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -124,6 +126,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				D0B1E7A5000000000000000B /* WidgetBridgePlugin.swift */,
+				D0B1E7A50000000000000021 /* NativeUIPlugin.swift */,
 				D0B1E7A5000000000000000C /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -271,6 +274,7 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				D0B1E7A50000000000000015 /* WidgetBridgePlugin.swift in Sources */,
+				D0B1E7A50000000000000022 /* NativeUIPlugin.swift in Sources */,
 				D0B1E7A50000000000000014 /* WidgetStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
