@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { LogoMark } from "../components/Logo";
 import { OfflineBanner, UpdatePrompt } from "../components/PwaPrompts";
 import { useLiveUpdates } from "../lib/events";
+import { isNative } from "../lib/native";
 import { meQuery } from "../lib/queries";
 import { ThemeProvider } from "../lib/theme";
 
@@ -26,7 +27,8 @@ function Root() {
     <ThemeProvider>
       <Outlet />
       <Toast.Provider placement={desktop ? "bottom end" : "top"} />
-      <UpdatePrompt />
+      {/* The native apps ship their assets in the bundle — no service worker. */}
+      {!isNative && <UpdatePrompt />}
       <OfflineBanner />
     </ThemeProvider>
   );

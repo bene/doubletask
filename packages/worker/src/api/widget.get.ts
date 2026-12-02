@@ -1,0 +1,37 @@
+import { addDays, computeDuoStreak, type WidgetData, type WidgetPerson } from "@doubletask/shared";
+import { defineHandler } from "nitro";
+import { requireUser } from "../utils/auth.ts";
+import { personOverview } from "../utils/tasks.ts";
+import { getBuddy } from "../utils/users.ts";
+
+/** Enough weeks for the largest heatmap widget. */
+const HEATMAP_DAYS = 26 * 7;
+
+function toWidgetPerson({ user, today, streak, stats }: Awaited<ReturnType<typeof personOverview>>): WidgetPerson {
+  const planned = today.tasks.filter((t) => !t.late);
+  const from = addDays(today.date, -HEATMAP_DAYS);
+  return {
+    name: user.name,
+    today: today.date,
+    planned: planned.length,
+    done: planned.filter((t) => t.status === "done").length,
+    doing: today.tasks.find((t) => t.status === "doing")?.title ?? null,
+    streak: streak.current,
+    days: stats.filter((d) => d.date >= from && d.date <= today.date),
+  };
+}
+
+/** Today's progress and recent history for both buddies, for the iOS home screen widgets. */
+export default defineHandler(async (event): Promise<WidgetData> => {
+  const me = await requireUser(event);
+  const buddy = await getBuddy(me);
+  const now = Date.now();
+  const mine = await personOverview(me, now);
+  const theirs = buddy ? await personOverview(buddy, now) : null;
+  return {
+    me: toWidgetPerson(mine),
+    buddy: theirs && toWidgetPerson(theirs),
+    duoStreak: theirs ? computeDuoStreak(mine.stats, mine.today.date, theirs.stats, theirs.today.date) : 0,
+    serverTime: now,
+  };
+});

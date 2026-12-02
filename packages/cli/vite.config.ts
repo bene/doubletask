@@ -3,7 +3,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const dir = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -90,46 +90,58 @@ const manifest = {
 
 // The `cli` package owns the build: it wires the `web` frontend and the
 // `worker` API into one Nitro + Vite server. web/ and worker/ stay pure source.
-export default defineConfig({
-  root: dir("../web"),
-  // Repo root: hoisted node_modules + the worker sources served in dev.
-  server: { fs: { allow: [dir("../..")] } },
-  plugins: [
-    // Before nitro so its dev middleware (manifest) isn't shadowed by the SPA fallback.
-    VitePWA({
-      strategies: "injectManifest",
-      srcDir: "src",
-      filename: "sw.ts",
-      registerType: "prompt",
-      injectRegister: false,
-      manifest,
-      // Nitro writes the client build to .output/public — the service worker belongs there too.
-      outDir: dir("../../.output/public"),
-      includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png", "shortcuts/*.png"],
-      injectManifest: {
-        globDirectory: dir("../../.output/public"),
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
-        globIgnores: ["screenshots/**"],
-      },
-      devOptions: {
-        enabled: true,
-        type: "module",
-        navigateFallback: "index.html",
-      },
-    }),
-    nitro({
-      serverDir: dir("../worker/src"),
-      output: { dir: dir("../../.output") },
-      experimental: { database: true, tasks: true },
-      database: { default: { connector: "sqlite", options: { path: ".data/doubletask.sqlite" } } },
-      devDatabase: { default: { connector: "sqlite", options: { path: dir("../../.data/doubletask-dev.sqlite") } } },
-      scheduledTasks: { "*/5 * * * *": ["reminders:plan"] },
-    }),
-    tanstackRouter({
-      target: "react",
-      autoCodeSplitting: true,
-    }),
-    react(),
-    tailwindcss(),
-  ],
+// `--mode native` builds only the client, into the Capacitor project (see packages/native).
+export default defineConfig(({ mode }) => {
+  const native = mode === "native";
+  if (native && !loadEnv(mode, dir("../web"), "VITE_").VITE_API_URL) {
+    throw new Error("Native builds call the API cross-origin: set VITE_API_URL, e.g. VITE_API_URL=https://doubletask.app");
+  }
+
+  return {
+    root: dir("../web"),
+    // Repo root: hoisted node_modules + the worker sources served in dev.
+    server: { fs: { allow: [dir("../..")] } },
+    build: native ? { outDir: dir("../native/www"), emptyOutDir: true } : undefined,
+    plugins: [
+      // Before nitro so its dev middleware (manifest) isn't shadowed by the SPA fallback.
+      VitePWA({
+        strategies: "injectManifest",
+        srcDir: "src",
+        filename: "sw.ts",
+        registerType: "prompt",
+        injectRegister: false,
+        // The native apps bundle their assets and can't use a service worker; keep only the virtual modules.
+        disable: native,
+        manifest,
+        // Nitro writes the client build to .output/public — the service worker belongs there too.
+        outDir: dir("../../.output/public"),
+        includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png", "shortcuts/*.png"],
+        injectManifest: {
+          globDirectory: dir("../../.output/public"),
+          globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
+          globIgnores: ["screenshots/**"],
+        },
+        devOptions: {
+          enabled: true,
+          type: "module",
+          navigateFallback: "index.html",
+        },
+      }),
+      !native &&
+        nitro({
+          serverDir: dir("../worker/src"),
+          output: { dir: dir("../../.output") },
+          experimental: { database: true, tasks: true },
+          database: { default: { connector: "sqlite", options: { path: ".data/doubletask.sqlite" } } },
+          devDatabase: { default: { connector: "sqlite", options: { path: dir("../../.data/doubletask-dev.sqlite") } } },
+          scheduledTasks: { "*/5 * * * *": ["reminders:plan"] },
+        }),
+      tanstackRouter({
+        target: "react",
+        autoCodeSplitting: true,
+      }),
+      react(),
+      tailwindcss(),
+    ],
+  };
 });

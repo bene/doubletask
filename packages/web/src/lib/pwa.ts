@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
+import { isNative } from "./native";
 
 // ---------------------------------------------------------------------------
 // Install prompt (captured as early as possible — see main.tsx)
@@ -15,6 +16,7 @@ const installListeners = new Set<() => void>();
 const emitInstall = () => installListeners.forEach((l) => l());
 
 export const isStandalone = () =>
+  isNative ||
   window.matchMedia("(display-mode: standalone)").matches ||
   window.matchMedia("(display-mode: window-controls-overlay)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -66,6 +68,8 @@ export function useInstallPrompt() {
 export type PushState = "unsupported" | "denied" | "default" | "subscribed" | "unsubscribed" | "needs-install";
 
 export async function getPushState(): Promise<PushState> {
+  // Web Push needs a service worker; the native shells would need APNs/FCM instead.
+  if (isNative) return "unsupported";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     // iOS only exposes Web Push to installed apps.
     return isIOS() && !isStandalone() ? "needs-install" : "unsupported";

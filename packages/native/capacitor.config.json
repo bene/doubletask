@@ -1,0 +1,11 @@
+{
+  "appId": "app.doubletask",
+  "appName": "DoubleTask",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": { "initialViewportFitValueHint": "cover" }
+  }
+}

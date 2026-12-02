@@ -16,6 +16,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 | `packages/worker` | Nitro v3 API (`src/api`), SQLite via `nitro/database` (`node:sqlite`), SSE, Web Push, scheduled tasks |
 | `packages/shared` | Types, time-zone-aware date helpers, streak logic, and notification copy shared by client and server |
 | `packages/cli` | Owns the build: wires `web` + `worker` into one Vite + Nitro app, plus `vite-plugin-pwa` |
+| `packages/native` | Capacitor iOS and Android apps wrapping the `web` client, plus the iOS home screen widgets |
 
 ## PWA features
 
@@ -27,6 +28,36 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - **Share target**: share text or a link from any app and it becomes a draft task for tomorrow.
 - **Shortcuts** for Today, Plan, Focus and Progress, plus a `web+doubletask:` protocol handler for invite links.
 - Persistent storage, Screen Wake Lock, Web Share (with a clipboard fallback), Vibration haptics, and an update-available prompt.
+
+## Native apps
+
+`packages/native` wraps the client in Capacitor iOS and Android apps. The apps bundle the web build, with no service worker, and talk to a deployed server.
+
+- **Auth.** The app runs on its own origin (`capacitor://localhost` on iOS, `https://localhost` on Android), so it can't use the session cookie. Requests send `X-DoubleTask-Client: native`, and login/signup return the session in an `X-Session-Token` header. The app stores it with `@capacitor/preferences` and sends it as `Authorization: Bearer …`. The live stream takes it as `?token=`. The server allows CORS for those two origins only, without credentials.
+- **Deep links.** `doubletask://join/ABC123` opens an invite and `doubletask://progress` opens a page. The widgets use these links.
+- **Not available in the native apps yet:** push notifications (these would need APNs/FCM instead of Web Push), offline write queueing, and the app badge.
+
+### iOS widgets
+
+The `DoubleTaskWidget` extension (WidgetKit, iOS 17+) has two widgets:
+
+- **Today** (small, medium): your and your buddy's progress rings for today, what each of you is working on right now, and personal and duo streaks.
+- **Heatmaps** (medium, large): both calendar heatmaps, sized to fit the widget, using the same color ramp as the Progress page.
+
+The widgets fetch `GET /api/widget` themselves, every 15 minutes (Today) or 30 minutes (Heatmaps), and right after midnight. The app also asks them to reload whenever the overview changes and when it goes to the background. They get the API URL and session token from the app through the `group.app.doubletask` App Group: the token is stored in the shared keychain, the URL and the last response in shared defaults. When the server can't be reached, they show the last response with an offline marker.
+
+### Building
+
+```sh
+VITE_API_URL=https://your-server.example deno task build:native   # build the client into packages/native/www, then `cap sync`
+cd packages/native
+deno task ios       # open Xcode
+deno task android   # open Android Studio
+```
+
+The first time you open the project in Xcode, choose your team under *Signing & Capabilities* for both the `App` and `DoubleTaskWidgetExtension` targets. Both targets need the App Group `group.app.doubletask`, which Xcode registers with your team. If you change the bundle IDs (`app.doubletask`, `app.doubletask.widgets`) or the App Group, update `WidgetStore.appGroup` in `ios/App/Shared/WidgetStore.swift` to match.
+
+For live reload against the dev server, run `deno task cap run ios -l --external` (or `android`) from `packages/native`. The app then loads from the dev server's origin and uses relative API URLs.
 
 ## Usage
 

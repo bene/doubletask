@@ -1,0 +1,158 @@
+import SwiftUI
+import WidgetKit
+
+/// Both calendar heatmaps, like the Progress page.
+struct HeatmapWidget: Widget {
+    let kind = "HeatmapWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Provider(refreshInterval: 30 * 60)) { entry in
+            HeatmapWidgetView(entry: entry)
+                .containerBackground(Palette.background, for: .widget)
+                .widgetURL(URL(string: "doubletask://progress"))
+        }
+        .configurationDisplayName("Heatmaps")
+        .description("Your and your buddy's streak calendars.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+struct HeatmapWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: DoubleTaskEntry
+
+    var body: some View {
+        switch entry.state {
+        case let .loaded(data, stale):
+            if family == .systemLarge {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 4) {
+                        Text("Streaks").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        if stale { StaleBadge() }
+                        Spacer(minLength: 0)
+                        if data.buddy != nil {
+                            Text("Together").font(.caption).foregroundStyle(.secondary)
+                            StreakLabel(count: data.duoStreak)
+                        }
+                    }
+                    PersonHeatmap(person: data.me, who: .me, maxCell: 14)
+                    PersonHeatmap(person: data.buddy, who: .buddy, maxCell: 14)
+                    Legend()
+                }
+            } else {
+                HStack(spacing: 14) {
+                    PersonHeatmap(person: data.me, who: .me, maxCell: 11, stale: stale)
+                    PersonHeatmap(person: data.buddy, who: .buddy, maxCell: 11)
+                }
+            }
+        default:
+            MessageView(state: entry.state)
+        }
+    }
+}
+
+private struct PersonHeatmap: View {
+    let person: WidgetData.Person?
+    let who: Who
+    let maxCell: CGFloat
+    var stale = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Circle().fill(Palette.color(who)).frame(width: 7, height: 7)
+                Text(person?.firstName ?? "Buddy").font(.caption.weight(.semibold)).lineLimit(1)
+                if stale { StaleBadge() }
+                Spacer(minLength: 0)
+                if let person { StreakLabel(count: person.streak) }
+            }
+            if let person {
+                HeatmapGrid(days: person.days, today: person.today, who: who, maxCell: maxCell)
+            } else {
+                Text("Invite a buddy to see their streaks here.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+}
+
+/// GitHub-style grid: one column per week (Monday first), today's week on the right.
+/// As many weeks as fit the space the widget gives it.
+struct HeatmapGrid: View {
+    let days: [WidgetData.Day]
+    let today: String
+    let who: Who
+    let maxCell: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let gap = maxCell > 12 ? 3.0 : 2.0
+            let cell = max(4, min(maxCell, (geo.size.height - 6 * gap) / 7))
+            let weeks = max(1, Int((geo.size.width + gap) / (cell + gap)))
+            let width = CGFloat(weeks) * (cell + gap) - gap
+            let byDate = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+            let start = DayKey.adding(-DayKey.weekdayFromMonday(today) - (weeks - 1) * 7, to: today)
+
+            Canvas { context, _ in
+                for week in 0..<weeks {
+                    for weekday in 0..<7 {
+                        let date = DayKey.adding(week * 7 + weekday, to: start)
+                        if date > today { continue }
+                        let rect = CGRect(
+                            x: geo.size.width - width + CGFloat(week) * (cell + gap),
+                            y: CGFloat(weekday) * (cell + gap),
+                            width: cell,
+                            height: cell
+                        )
+                        let shape = Path(roundedRect: rect, cornerRadius: cell * 0.23)
+                        context.fill(shape, with: .color(Palette.heat(who, level: Palette.level(byDate[date]))))
+                        if date == today {
+                            context.stroke(shape.strokedPath(StrokeStyle(lineWidth: 1.5)), with: .color(.primary.opacity(0.6)))
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        let perfect = days.filter { Palette.level($0) == 4 }.count
+        return "\(perfect) perfect days recently"
+    }
+}
+
+private struct Legend: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Spacer(minLength: 0)
+            swatch(0)
+            Text("No plan").padding(.trailing, 8)
+            Text("Less")
+            ForEach(1..<5) { swatch($0) }
+            Text("All done")
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+
+    private func swatch(_ level: Int) -> some View {
+        RoundedRectangle(cornerRadius: 2).fill(Palette.heat(.me, level: level)).frame(width: 9, height: 9)
+    }
+}
+
+#Preview(as: .systemMedium) {
+    HeatmapWidget()
+} timeline: {
+    DoubleTaskEntry(date: .now, state: .loaded(.preview, stale: false))
+}
+
+#Preview(as: .systemLarge) {
+    HeatmapWidget()
+} timeline: {
+    DoubleTaskEntry(date: .now, state: .loaded(.preview, stale: true))
+}

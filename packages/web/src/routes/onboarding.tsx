@@ -11,6 +11,7 @@ import { UserAvatar } from "../components/UserAvatar";
 import { api } from "../lib/api";
 import { celebrate } from "../lib/celebrate";
 import { firstName } from "../lib/format";
+import { PUBLIC_ORIGIN } from "../lib/native";
 import { enablePush, getPushState, shareOrCopy, type PushState } from "../lib/pwa";
 import { meQuery, signOut } from "../lib/queries";
 
@@ -50,7 +51,7 @@ function AddBuddy({ me }: { me: Me }) {
   const [code, setCode] = useState("");
   const [pairing, setPairing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const link = `${location.origin}/join/${me.inviteCode}`;
+  const link = `${PUBLIC_ORIGIN}/join/${me.inviteCode}`;
 
   const pair = async (value: string) => {
     setPairing(true);
