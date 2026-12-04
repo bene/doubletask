@@ -10,14 +10,14 @@ export interface UserRow {
   color: string;
   invite_code: string;
   buddy_id: string | null;
-  paired_at: number | null;
-  notify_start: number;
-  notify_finish: number;
-  notify_cheer: number;
-  notify_reminder: number;
+  paired_at: Date | null;
+  notify_start: boolean;
+  notify_finish: boolean;
+  notify_cheer: boolean;
+  notify_reminder: boolean;
   /** The local date the user's days were last brought up to date for (see syncDays). */
   synced_on: string | null;
-  created_at: number;
+  created_at: Date;
 }
 
 export const toPublicUser = (u: UserRow): PublicUser => ({
@@ -25,10 +25,10 @@ export const toPublicUser = (u: UserRow): PublicUser => ({
   name: u.name,
   timezone: u.timezone,
   color: u.color,
-  createdAt: u.created_at,
+  createdAt: u.created_at.getTime(),
 });
 
-export const getUser = (id: string) => get<UserRow>("SELECT * FROM users WHERE id = ?", id);
+export const getUser = (id: string) => get<UserRow>("SELECT * FROM users WHERE id = $1", id);
 
 export async function getBuddy(user: UserRow) {
   return user.buddy_id ? getUser(user.buddy_id) : undefined;
@@ -41,12 +41,12 @@ export async function toMe(user: UserRow): Promise<Me> {
     email: user.email,
     inviteCode: user.invite_code,
     prefs: {
-      notifyStart: !!user.notify_start,
-      notifyFinish: !!user.notify_finish,
-      notifyCheer: !!user.notify_cheer,
-      notifyReminder: !!user.notify_reminder,
+      notifyStart: user.notify_start,
+      notifyFinish: user.notify_finish,
+      notifyCheer: user.notify_cheer,
+      notifyReminder: user.notify_reminder,
     },
     buddy: buddy ? toPublicUser(buddy) : null,
-    pairedAt: user.paired_at,
+    pairedAt: user.paired_at?.getTime() ?? null,
   };
 }

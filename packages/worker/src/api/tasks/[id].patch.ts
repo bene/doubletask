@@ -39,7 +39,7 @@ export default defineHandler(async (event) => {
     } else if (rule) {
       const created = await createSeries(user, { title: t.title, rule, start: t.date }, now);
       t.series_id = created.id;
-      await run("UPDATE tasks SET series_id = ? WHERE id = ?", created.id, t.id);
+      await run("UPDATE tasks SET series_id = $1 WHERE id = $2", created.id, t.id);
       await fillSeries(user, created, now);
     }
   }
@@ -50,21 +50,21 @@ export default defineHandler(async (event) => {
     if (t.date !== today) fail(403, t.date > today ? "This task is planned for later — focus on today." : "That day is over.");
     t.status = input.status;
     if (t.status === "doing") {
-      t.started_at ??= now;
+      t.started_at ??= new Date(now);
       t.completed_at = null;
       // One thing at a time: starting a task pauses whatever else was in progress.
-      await run("UPDATE tasks SET status = 'todo', updated_at = ? WHERE user_id = ? AND date = ? AND status = 'doing' AND id != ?", now, user.id, t.date, t.id);
+      await run("UPDATE tasks SET status = 'todo', updated_at = $1 WHERE user_id = $2 AND date = $3 AND status = 'doing' AND id != $4", new Date(now), user.id, t.date, t.id);
     } else if (t.status === "done") {
-      t.started_at ??= now;
-      t.completed_at = now;
+      t.started_at ??= new Date(now);
+      t.completed_at = new Date(now);
     } else {
       t.completed_at = null;
     }
   }
 
   await run(
-    "UPDATE tasks SET title = ?, status = ?, started_at = ?, completed_at = ?, updated_at = ? WHERE id = ?",
-    t.title, t.status, t.started_at, t.completed_at, now, t.id,
+    "UPDATE tasks SET title = $1, status = $2, started_at = $3, completed_at = $4, updated_at = $5 WHERE id = $6",
+    t.title, t.status, t.started_at, t.completed_at, new Date(now), t.id,
   );
   // A repeating task is one task that keeps coming back: renaming it renames the upcoming ones too.
   if (t.title !== prevTitle && t.series_id) {
@@ -90,7 +90,7 @@ export default defineHandler(async (event) => {
         const streak = computeStreak(await dayStats(user.id), today);
         await notify(user, user.buddy_id, {
           type: "all_done",
-          taskId: `all:${t.date}`,
+          date: t.date,
           meta: { streak: streak.current, done, total: day.length },
         });
       }

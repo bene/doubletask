@@ -6,7 +6,7 @@ import { fail } from "../../utils/http.ts";
 export default defineHandler(async (event) => {
   const code = (getRouterParam(event, "code") ?? "").toUpperCase();
   const inviter = await get<{ name: string; color: string; buddy_id: string | null }>(
-    "SELECT name, color, buddy_id FROM users WHERE invite_code = ?",
+    "SELECT name, color, buddy_id FROM users WHERE invite_code = $1",
     code,
   );
   if (!inviter) fail(404, "This invite link isn't valid anymore.");

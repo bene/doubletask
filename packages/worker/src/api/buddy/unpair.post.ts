@@ -9,7 +9,7 @@ export default defineHandler(async (event) => {
   const user = await requireUser(event);
   const buddyId = user.buddy_id;
   if (buddyId) {
-    await run("UPDATE users SET buddy_id = NULL, paired_at = NULL WHERE id IN (?, ?)", user.id, buddyId);
+    await run("UPDATE users SET buddy_id = NULL, paired_at = NULL WHERE id IN ($1, $2)", user.id, buddyId);
     await notify(user, buddyId, { type: "unpaired" });
     publish([user.id, buddyId], { type: "buddy" });
   }

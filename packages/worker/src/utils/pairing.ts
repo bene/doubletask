@@ -8,13 +8,19 @@ export async function pairUsers(a: UserRow, b: UserRow) {
   if (a.id === b.id) fail(400, "That's your own code — share it with your buddy instead.");
   if (a.buddy_id) fail(409, "You already have a buddy.");
   if (b.buddy_id) fail(409, `${b.name} is already paired with someone else.`);
-  const now = Date.now();
-  // Guard against a race where either side got paired in the meantime.
-  const res = await run(
-    "UPDATE users SET buddy_id = CASE id WHEN ? THEN ? ELSE ? END, paired_at = ? WHERE id IN (?, ?) AND buddy_id IS NULL",
-    a.id, b.id, a.id, now, a.id, b.id,
-  );
-  if (Number(res.changes ?? 2) !== 2) fail(409, "Pairing failed — one of you is already paired.");
+  const now = new Date();
+  // If either side got paired in the meantime, this changes fewer than two rows, or fails
+  // as a whole because buddy_id is unique.
+  let paired = 0;
+  try {
+    paired = await run(
+      "UPDATE users SET buddy_id = CASE id WHEN $1 THEN $2 ELSE $1 END, paired_at = $3 WHERE id IN ($1, $2) AND buddy_id IS NULL",
+      a.id, b.id, now,
+    );
+  } catch (err) {
+    if ((err as { code?: string }).code !== "23505") throw err; // unique_violation
+  }
+  if (paired !== 2) fail(409, "Pairing failed — one of you is already paired.");
   a.buddy_id = b.id;
   a.paired_at = now;
   b.buddy_id = a.id;

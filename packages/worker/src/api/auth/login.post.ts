@@ -6,7 +6,7 @@ import { toMe, type UserRow } from "../../utils/users.ts";
 
 export default defineHandler(async (event) => {
   const input = await body<{ email: string; password: string }>(event);
-  const user = await get<UserRow>("SELECT * FROM users WHERE email = ?", str(input.email).toLowerCase());
+  const user = await get<UserRow>("SELECT * FROM users WHERE email = $1", str(input.email).toLowerCase());
   const ok = user && (await verifyPassword(String(input.password ?? ""), user.password_hash));
   if (!ok) fail(401, "Email or password is incorrect.");
   await startSession(event, user!.id);

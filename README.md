@@ -15,7 +15,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 | Package | What |
 | --- | --- |
 | `packages/web` | React 19, HeroUI v3, Tailwind v4, TanStack Router + Query, custom Workbox service worker (`src/sw.ts`) |
-| `packages/worker` | Nitro v3 API (`src/api`), SQLite via `nitro/database` (`node:sqlite`), SSE, Web Push, scheduled tasks |
+| `packages/worker` | Nitro v3 API (`src/api`), Postgres (embedded PGlite, or a server via `DATABASE_URL`), SSE, Web Push, scheduled tasks |
 | `packages/shared` | Types, time-zone-aware date helpers, streak logic, and notification copy shared by client and server |
 | `packages/cli` | Owns the build: wires `web` + `worker` into one Vite + Nitro app, plus `vite-plugin-pwa` |
 | `packages/native` | Capacitor iOS and Android apps wrapping the `web` client, plus the iOS home screen widgets |
@@ -68,9 +68,9 @@ The workspace is managed with [Deno](https://deno.com). Dependencies stay in `pa
 
 ```sh
 deno install        # install dependencies
-deno task dev       # start the dev server (SQLite at .data/doubletask-dev.sqlite)
+deno task dev       # start the dev server (PGlite database in .data/pglite-dev)
 deno task build     # typecheck, then build to .output/
-deno task start     # run the production server (SQLite at ./.data/doubletask.sqlite)
+deno task start     # run the production server (PGlite database in ./.data/pglite)
 deno task lint
 deno task typecheck
 ```
@@ -79,19 +79,27 @@ deno task typecheck
 
 | Env var | Purpose |
 | --- | --- |
+| `DATABASE_URL` | Postgres connection string, e.g. `postgres://user:password@host:5432/doubletask`. If unset, the server uses PGlite (see below). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push keys. If unset, a key pair is generated once and stored in the database. |
 | `VAPID_SUBJECT` | Contact for push services, e.g. `mailto:you@example.com` |
 | `PORT` | Production server port |
 
 Push notifications and service workers need a secure context, so use `localhost` or HTTPS.
 
+### Database
+
+The server talks to Postgres and creates its tables on start.
+
+- **Without `DATABASE_URL`** it uses [PGlite](https://pglite.dev), Postgres compiled to WebAssembly and running inside the server process. No database server is needed. The data lives in a directory: `./.data/pglite`, or `.data/pglite-dev` in dev. `NITRO_PGLITE_DIR` moves it. Only one process may open a PGlite directory at a time.
+- **With `DATABASE_URL`** it connects to that Postgres server through a connection pool. TLS options go in the URL, e.g. `?sslmode=require`.
+
 ### Deploying with Docker / Dokploy
 
 The `Dockerfile` builds the app and runs the Nitro server on Deno as a non-root user, on port `3000`. `GET /api/health` backs the container health check.
 
-- **Mount a persistent volume at `/app/.data`.** The SQLite database lives there. Without the volume, every redeploy wipes all data.
+- **Mount a persistent volume at `/app/.data`**, unless you set `DATABASE_URL`. The PGlite database lives there. Without the volume, every redeploy wipes all data.
 - Set `VAPID_SUBJECT`. Also set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` if you don't want the keys tied to the database.
-- Run a **single replica**. SQLite, the in-process SSE bus and the scheduled reminders all assume one instance.
+- Run a **single replica**. The in-process SSE bus and the scheduled reminders assume one instance. With PGlite, also stop the old container before the new one starts (no start-first rolling updates): two processes must never open the same data directory.
 
 In Dokploy: create an Application, set *Build Type* to **Dockerfile**, add a volume mount at `/app/.data`, then add a domain with HTTPS pointing to container port `3000`.
 

@@ -2,6 +2,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 export const newId = () => randomUUID();
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ids are UUIDs: anything else can't be one of ours, and the database would reject it. */
+export const isId = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
+
 // No 0/O/1/I/L so codes survive being read aloud or typed from a screenshot.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 

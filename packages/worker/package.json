@@ -8,11 +8,13 @@
   },
   "dependencies": {
     "@doubletask/shared": "workspace:*",
-    "db0": "^0.4.2",
+    "@electric-sql/pglite": "^0.6.1",
     "nitro": "^3.0.261103-rc",
+    "pg": "^8.23.1",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@types/web-push": "^3.6.4",
     "typescript": "~7.0.2"
   }

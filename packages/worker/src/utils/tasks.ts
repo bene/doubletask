@@ -1,5 +1,6 @@
 import { lockAtFor, todayIn, type DayBoard, type DayStat, type Repeat, type Task, type TaskStatus } from "@doubletask/shared";
 import { all, get } from "./db.ts";
+import { isId } from "./ids.ts";
 import type { UserRow } from "./users.ts";
 
 export interface TaskRow {
@@ -9,16 +10,16 @@ export interface TaskRow {
   title: string;
   status: TaskStatus;
   position: number;
-  late: number;
+  late: boolean;
   series_id: string | null;
   carried_from: string | null;
   carried_to: string | null;
-  started_at: number | null;
-  completed_at: number | null;
-  created_at: number;
-  updated_at: number;
+  started_at: Date | null;
+  completed_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
   /** Joined from task_series (see TASK_SELECT). */
-  series_rule?: string | null;
+  series_rule?: Repeat | null;
 }
 
 export const toTask = (t: TaskRow): Task => ({
@@ -27,14 +28,14 @@ export const toTask = (t: TaskRow): Task => ({
   title: t.title,
   status: t.status,
   position: t.position,
-  late: !!t.late,
+  late: t.late,
   seriesId: t.series_id,
-  repeat: t.series_rule ? (JSON.parse(t.series_rule) as Repeat) : null,
+  repeat: t.series_rule ?? null,
   carriedFrom: t.carried_from,
   carriedTo: t.carried_to,
-  startedAt: t.started_at,
-  completedAt: t.completed_at,
-  createdAt: t.created_at,
+  startedAt: t.started_at?.getTime() ?? null,
+  completedAt: t.completed_at?.getTime() ?? null,
+  createdAt: t.created_at.getTime(),
 });
 
 /**
@@ -46,7 +47,7 @@ export function canPlan(user: UserRow, date: string, now = Date.now()) {
   const today = todayIn(user.timezone, now);
   if (date < today) return false;
   const lockAt = lockAtFor(date, user.timezone);
-  const graceFrom = Math.max(user.created_at, user.paired_at ?? 0);
+  const graceFrom = Math.max(user.created_at.getTime(), user.paired_at?.getTime() ?? 0);
   return now < lockAt || graceFrom >= lockAt;
 }
 
@@ -55,15 +56,16 @@ export function canPlan(user: UserRow, date: string, now = Date.now()) {
  * Extras never counted, and carried-over tasks landed after the plan locked,
  * so those two can always be changed.
  */
-export const canChange = (user: UserRow, t: TaskRow, now = Date.now()) => !!t.late || !!t.carried_from || canPlan(user, t.date, now);
+export const canChange = (user: UserRow, t: TaskRow, now = Date.now()) => t.late || !!t.carried_from || canPlan(user, t.date, now);
 
 /** Tasks with the rule of the repeating task they come from. */
 const TASK_SELECT = "SELECT t.*, s.rule AS series_rule FROM tasks t LEFT JOIN task_series s ON s.id = t.series_id";
 
-export const getTask = (id: string) => get<TaskRow>(`${TASK_SELECT} WHERE t.id = ?`, id);
+/** A task by id. Ids that aren't UUIDs (from a URL, say) find nothing. */
+export const getTask = async (id: string) => (isId(id) ? get<TaskRow>(`${TASK_SELECT} WHERE t.id = $1`, id) : undefined);
 
 export const tasksFor = (userId: string, date: string) =>
-  all<TaskRow>(`${TASK_SELECT} WHERE t.user_id = ? AND t.date = ? ORDER BY t.position, t.created_at`, userId, date);
+  all<TaskRow>(`${TASK_SELECT} WHERE t.user_id = $1 AND t.date = $2 ORDER BY t.position, t.created_at`, userId, date);
 
 export async function dayBoard(user: UserRow, date: string, now = Date.now()): Promise<DayBoard> {
   return {
@@ -77,8 +79,8 @@ export async function dayBoard(user: UserRow, date: string, now = Date.now()): P
 export const dayStats = (userId: string) =>
   all<DayStat>(
     `SELECT date,
-            SUM(CASE WHEN late = 0 THEN 1 ELSE 0 END) AS planned,
-            SUM(CASE WHEN late = 0 AND status = 'done' THEN 1 ELSE 0 END) AS done
-     FROM tasks WHERE user_id = ? GROUP BY date ORDER BY date`,
+            COUNT(*) FILTER (WHERE NOT late) AS planned,
+            COUNT(*) FILTER (WHERE NOT late AND status = 'done') AS done
+     FROM tasks WHERE user_id = $1 GROUP BY date ORDER BY date`,
     userId,
   );

@@ -10,6 +10,7 @@
     "npm:@capacitor/keyboard@9": "9.0.0_@capacitor+core@9.0.0",
     "npm:@capacitor/preferences@^9.0.2": "9.0.2_@capacitor+core@9.0.0",
     "npm:@capacitor/share@^9.0.2": "9.0.2_@capacitor+core@9.0.0",
+    "npm:@electric-sql/pglite@~0.6.1": "0.6.1",
     "npm:@fontsource-variable/plus-jakarta-sans@^5.3.0": "5.3.0",
     "npm:@heroui/react@^3.2.8": "3.2.8_@internationalized+date@3.12.4_@react-aria+ssr@3.10.1_@react-aria+utils@3.34.1_react@19.3.1_react-aria@3.53.1_react-aria-components@1.22.1_react-dom@19.3.1_tailwindcss@4.3.5_@react-spectrum+provider@3.11.1_@types+react@19.3.3_@types+react-dom@19.3.0",
     "npm:@heroui/styles@^3.2.8": "3.2.8_tailwindcss@4.3.5",
@@ -20,15 +21,16 @@
     "npm:@tanstack/router-plugin@^1.169.0": "1.170.0_@tanstack+react-router@1.170.46_vite@8.4.0_@types+node@26.6.11_@types+react@19.3.3_react@19.3.1_react-dom@19.3.1",
     "npm:@types/canvas-confetti@^1.9.0": "1.9.0",
     "npm:@types/node@^26.6.6": "26.6.11",
+    "npm:@types/pg@^8.23.1": "8.23.1",
     "npm:@types/react-dom@^19.3.0": "19.3.0_@types+react@19.3.3",
     "npm:@types/react@^19.3.0": "19.3.3",
     "npm:@types/web-push@^3.6.4": "3.6.4",
     "npm:@vitejs/plugin-react@^6.3.0": "6.3.0_vite@8.4.0_@types+node@26.6.11",
     "npm:canvas-confetti@^1.9.4": "1.9.4",
-    "npm:db0@~0.4.2": "0.4.2",
     "npm:lucide-react@^1.84.0": "1.85.0_@types+react@19.3.3_react@19.3.1",
     "npm:nitro@^3.0.261103-rc": "3.0.261103-rc",
     "npm:oxlint@^1.93.0": "1.96.0",
+    "npm:pg@^8.23.1": "8.23.1",
     "npm:react-dom@^19.3.1": "19.3.1_react@19.3.1",
     "npm:react@^19.3.1": "19.3.1",
     "npm:tailwindcss@^4.3.5": "4.3.5",
@@ -929,6 +931,9 @@
       "dependencies": [
         "@capacitor/core"
       ]
+    },
+    "@electric-sql/pglite@0.6.1": {
+      "integrity": "sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw=="
     },
     "@fontsource-variable/plus-jakarta-sans@5.3.0": {
       "integrity": "sha512-/l/4r0yyWK9JzAlmA0LiYgGgmJe/Gswt4jTJEzr5QhJfwMbvJZDmYWyW0M4X7yCK69BajMVlV/Lx8g7WDc1+sw=="
@@ -1923,6 +1928,14 @@
         "undici-types"
       ]
     },
+    "@types/pg@8.23.1": {
+      "integrity": "sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==",
+      "dependencies": [
+        "@types/node",
+        "pg-protocol",
+        "pg-types"
+      ]
+    },
     "@types/react-dom@19.3.0_@types+react@19.3.3": {
       "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
       "dependencies": [
@@ -2366,9 +2379,6 @@
         "es-errors",
         "is-data-view"
       ]
-    },
-    "db0@0.4.2": {
-      "integrity": "sha512-OCBz+HiE8NgfQdlvvNrzdE+4RhmoAV3QnkxOhLU40bQH/N1msRwmPBvVyXmCUDmjhDl1+t4CFcSCccmi5jf+VQ=="
     },
     "debug@4.4.3": {
       "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
@@ -3346,6 +3356,53 @@
     "pend@1.2.0": {
       "integrity": "sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg=="
     },
+    "pg-cloudflare@1.4.1": {
+      "integrity": "sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ=="
+    },
+    "pg-connection-string@2.14.1": {
+      "integrity": "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA=="
+    },
+    "pg-int8@1.0.1": {
+      "integrity": "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw=="
+    },
+    "pg-pool@3.14.0_pg@8.23.1": {
+      "integrity": "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==",
+      "dependencies": [
+        "pg"
+      ]
+    },
+    "pg-protocol@1.16.1": {
+      "integrity": "sha512-p9VOFMiHB/ZbJATetbg+99PxssTVSQRnyuPSQ67mN1+1KBOjZaZ83ZQzltnxPhJwSsC3nwVjJ10DVJlerbFzLg=="
+    },
+    "pg-types@2.2.0": {
+      "integrity": "sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==",
+      "dependencies": [
+        "pg-int8",
+        "postgres-array",
+        "postgres-bytea",
+        "postgres-date",
+        "postgres-interval"
+      ]
+    },
+    "pg@8.23.1": {
+      "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ==",
+      "dependencies": [
+        "pg-connection-string",
+        "pg-pool",
+        "pg-protocol",
+        "pg-types",
+        "pgpass"
+      ],
+      "optionalDependencies": [
+        "pg-cloudflare"
+      ]
+    },
+    "pgpass@1.0.5": {
+      "integrity": "sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==",
+      "dependencies": [
+        "split2"
+      ]
+    },
     "picocolors@1.1.1": {
       "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="
     },
@@ -3369,6 +3426,21 @@
         "nanoid",
         "picocolors",
         "source-map-js"
+      ]
+    },
+    "postgres-array@2.0.0": {
+      "integrity": "sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA=="
+    },
+    "postgres-bytea@1.0.1": {
+      "integrity": "sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ=="
+    },
+    "postgres-date@1.0.7": {
+      "integrity": "sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q=="
+    },
+    "postgres-interval@1.2.0": {
+      "integrity": "sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==",
+      "dependencies": [
+        "xtend"
       ]
     },
     "prettier@3.10.1": {
@@ -4366,6 +4438,9 @@
     "xmlbuilder@15.1.1": {
       "integrity": "sha512-yMqGBqtXyeN1e3TGYvgNgDVZ3j84W4cwkOXQswghol6APgZWaff9lnbvN7MHYJOiXsvGPXtjTYJEiC9J2wv9Eg=="
     },
+    "xtend@4.0.2": {
+      "integrity": "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ=="
+    },
     "yallist@3.1.1": {
       "integrity": "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g=="
     },
@@ -4465,9 +4540,11 @@
       "packages/worker": {
         "packageJson": {
           "dependencies": [
+            "npm:@electric-sql/pglite@~0.6.1",
+            "npm:@types/pg@^8.23.1",
             "npm:@types/web-push@^3.6.4",
-            "npm:db0@~0.4.2",
             "npm:nitro@^3.0.261103-rc",
+            "npm:pg@^8.23.1",
             "npm:typescript@~7.0.2",
             "npm:web-push@4"
           ]
