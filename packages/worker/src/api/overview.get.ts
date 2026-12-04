@@ -1,6 +1,6 @@
 import { defineHandler } from "nitro";
 import { requireUser } from "../utils/auth.ts";
-import { buildOverview } from "../utils/tasks.ts";
+import { buildOverview } from "../utils/overview.ts";
 import { getBuddy } from "../utils/users.ts";
 
 export default defineHandler(async (event) => {

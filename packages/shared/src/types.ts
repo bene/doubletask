@@ -1,3 +1,5 @@
+import type { Repeat } from "./repeat.ts";
+
 export type TaskStatus = "todo" | "doing" | "done";
 
 export interface Task {
@@ -8,6 +10,14 @@ export interface Task {
   position: number;
   /** Added after the plan for its day was locked — doesn't count toward streaks. */
   late: boolean;
+  /** The repeating task this is an occurrence of. */
+  seriesId: string | null;
+  /** How that repeating task repeats. */
+  repeat: Repeat | null;
+  /** Not finished on an earlier day, so it moved here: the first day it was planned for. */
+  carriedFrom: string | null;
+  /** On an unfinished past task: the day it moved on to. */
+  carriedTo: string | null;
   startedAt: number | null;
   completedAt: number | null;
   createdAt: number;

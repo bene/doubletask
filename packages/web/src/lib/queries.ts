@@ -1,10 +1,15 @@
 import {
   CHEER_EMOJIS,
+  describeRepeat,
+  nextOccurrence,
+  occursOn,
   type Activity,
   type DayBoard,
   type History,
   type Me,
   type Overview,
+  type Repeat,
+  type Series,
   type Task,
   type TaskStatus,
 } from "@doubletask/shared";
@@ -12,6 +17,7 @@ import { toast } from "@heroui/react";
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError, isQueued, type Queued } from "./api";
 import { celebrate } from "./celebrate";
+import { formatShortDate } from "./format";
 import { setSessionToken } from "./native";
 import { addPending, applyPending } from "./pending";
 import { haptic, postToServiceWorker } from "./pwa";
@@ -47,6 +53,8 @@ export const historyQuery = (who: Who) =>
 
 export const dayQuery = (who: Who, date: string) =>
   queryOptions({ queryKey: ["day", who, date], queryFn: () => api<DayBoard>(`/day?who=${who}&date=${date}`) });
+
+export const seriesQuery = queryOptions({ queryKey: ["series"], queryFn: () => api<Series[]>("/series") });
 
 export const activityQuery = queryOptions({
   queryKey: ["activity"],
@@ -93,13 +101,33 @@ const refreshUnlessQueued = (qc: QueryClient, result: unknown) => {
 // Task mutations
 // ---------------------------------------------------------------------------
 
+export interface AddTaskInput {
+  id: string;
+  date: string;
+  title: string;
+  /** Make it a repeating task, starting on `date`. */
+  repeat?: Repeat | null;
+  /** Put a removed occurrence of a repeating task back (undo). */
+  seriesId?: string | null;
+}
+
+/** A repeating task whose rule skips the day it was added for starts on its next day instead. */
+const skipsFirstDay = (input: AddTaskInput) => !!input.repeat && !occursOn(input.repeat, input.date, input.date);
+
 export function useAddTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { id: string; date: string; title: string }) => api<Task | Queued>("/tasks", { body: input }),
+    mutationFn: (input: AddTaskInput) => api<Task | Series | Queued>("/tasks", { body: input }),
     onMutate: async (input) => {
       const previous = await snapshot(qc);
       const now = Date.now();
+      if (skipsFirstDay(input)) {
+        const next = nextOccurrence(input.repeat!, input.date, input.date);
+        toast(`“${input.title}” repeats ${describeRepeat(input.repeat!, input.date).replace(/^Every/, "every")}`, {
+          description: next ? `It starts ${formatShortDate(next)}.` : undefined,
+        });
+        return { previous };
+      }
       patchMyBoards(qc, (board) =>
         board.date !== input.date
           ? board
@@ -114,6 +142,10 @@ export function useAddTask() {
                   status: "todo",
                   position: Math.max(0, ...board.tasks.map((t) => t.position)) + 1,
                   late: !board.editable,
+                  seriesId: input.seriesId ?? null,
+                  repeat: input.repeat ?? null,
+                  carriedFrom: null,
+                  carriedTo: null,
                   startedAt: null,
                   completedAt: null,
                   createdAt: now,
@@ -131,14 +163,17 @@ export function useAddTask() {
       queuedNotice();
     },
     onError: (err, _input, ctx) => onFailure(qc, ctx?.previous, err),
-    onSettled: (result) => refreshUnlessQueued(qc, result),
+    onSettled: (result, _err, input) => {
+      refreshUnlessQueued(qc, result);
+      if (input.repeat) void qc.invalidateQueries({ queryKey: seriesQuery.queryKey });
+    },
   });
 }
 
 export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; status?: TaskStatus; title?: string }) =>
+    mutationFn: ({ id, ...patch }: { id: string; status?: TaskStatus; title?: string; repeat?: Repeat | null }) =>
       api<Task | Queued>(`/tasks/${id}`, { method: "PATCH", body: patch }),
     onMutate: async (input) => {
       const previous = await snapshot(qc);
@@ -154,6 +189,10 @@ export function useUpdateTask() {
               return input.status === "doing" && t.status === "doing" ? { ...t, status: "todo" } : t;
             }
             const next: Task = { ...t, title: input.title ?? t.title };
+            if (input.repeat !== undefined) {
+              next.repeat = input.repeat;
+              if (!input.repeat) next.seriesId = null;
+            }
             if (input.status && input.status !== t.status) {
               next.status = input.status;
               if (input.status === "doing") next.startedAt ??= now;
@@ -175,13 +214,14 @@ export function useUpdateTask() {
     },
     onSuccess: (result, input) => {
       if (!isQueued(result)) return;
-      addPending({ kind: "update", id: input.id, status: input.status, title: input.title, at: Date.now() });
+      addPending({ kind: "update", id: input.id, status: input.status, title: input.title, repeat: input.repeat, at: Date.now() });
       queuedNotice();
     },
     onError: (err, _input, ctx) => onFailure(qc, ctx?.previous, err),
-    onSettled: (result) => {
+    onSettled: (result, _err, input) => {
       refreshUnlessQueued(qc, result);
       void qc.invalidateQueries({ queryKey: ["history", "me"] });
+      if (input.repeat !== undefined || input.title) void qc.invalidateQueries({ queryKey: seriesQuery.queryKey });
     },
   });
 }
@@ -199,11 +239,12 @@ export function useDeleteTask() {
     onSuccess: (res, task) => {
       if (isQueued(res)) addPending({ kind: "delete", id: task.id });
       const id = toast(`Removed “${task.title}”`, {
+        description: task.seriesId ? "Just this once — it still repeats." : undefined,
         actionProps: {
           children: "Undo",
           variant: "tertiary",
           onPress: () => {
-            add.mutate({ id: crypto.randomUUID(), date: task.date, title: task.title });
+            add.mutate({ id: crypto.randomUUID(), date: task.date, title: task.title, seriesId: task.seriesId });
             toast.close(id);
           },
         },
@@ -229,6 +270,44 @@ export function useReorderTasks() {
     },
     onError: (err, _input, ctx) => onFailure(qc, ctx?.previous, err),
     onSettled: () => qc.invalidateQueries({ queryKey: overviewQuery.queryKey }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Repeating tasks
+// ---------------------------------------------------------------------------
+
+/** Change how a repeating task repeats, or stop it with `repeat: null`. */
+export function useUpdateSeries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...patch }: { id: string; repeat?: Repeat | null; title?: string }) =>
+      patch.repeat === null ? api(`/series/${id}`, { method: "DELETE" }) : api(`/series/${id}`, { method: "PATCH", body: patch }),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: seriesQuery.queryKey });
+      const previous = qc.getQueryData<Series[]>(seriesQuery.queryKey);
+      qc.setQueryData<Series[]>(seriesQuery.queryKey, (list) =>
+        input.repeat === null
+          ? list?.filter((s) => s.id !== input.id)
+          : list?.map((s) =>
+              s.id !== input.id
+                ? s
+                : { ...s, title: input.title ?? s.title, repeat: input.repeat ?? s.repeat },
+            ),
+      );
+      return { previous };
+    },
+    onSuccess: (_res, input) => {
+      if (input.repeat === null) toast("Stopped repeating", { description: "Tasks already on your list stay there." });
+    },
+    onError: (err, _input, ctx) => {
+      if (ctx?.previous) qc.setQueryData(seriesQuery.queryKey, ctx.previous);
+      toast.danger(err instanceof Error ? err.message : "Couldn't save that.");
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: seriesQuery.queryKey });
+      void qc.invalidateQueries({ queryKey: overviewQuery.queryKey });
+    },
   });
 }
 

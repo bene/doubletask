@@ -80,7 +80,7 @@ function MyTasks({ me }: { me: PersonOverview }) {
         ) : (
           <ul className="-mx-3 space-y-0.5">
             {tasks.map((task) => (
-              <TaskItem key={task.id} task={task} mode="today" canEdit={editable || task.late} />
+              <TaskItem key={task.id} task={task} mode="today" canEdit={editable || task.late || !!task.carriedFrom} />
             ))}
           </ul>
         )}

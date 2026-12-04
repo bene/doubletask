@@ -1,4 +1,4 @@
-import type { Overview, Task, TaskStatus } from "@doubletask/shared";
+import type { Overview, Repeat, Task, TaskStatus } from "@doubletask/shared";
 
 /**
  * Writes the service worker queued while offline. They're re-applied on top of
@@ -7,7 +7,7 @@ import type { Overview, Task, TaskStatus } from "@doubletask/shared";
  */
 export type PendingOp =
   | { kind: "add"; task: Task }
-  | { kind: "update"; id: string; status?: TaskStatus; title?: string; at: number }
+  | { kind: "update"; id: string; status?: TaskStatus; title?: string; repeat?: Repeat | null; at: number }
   | { kind: "delete"; id: string };
 
 const KEY = "dt-pending-ops";
@@ -43,6 +43,7 @@ function applyToTasks(tasks: Task[], date: string) {
       next = next.map((t) => {
         if (t.id !== op.id) return op.status === "doing" && t.status === "doing" ? { ...t, status: "todo" } : t;
         const u: Task = { ...t, title: op.title ?? t.title };
+        if (op.repeat !== undefined) u.repeat = op.repeat;
         if (op.status) {
           u.status = op.status;
           if (op.status !== "todo") u.startedAt ??= op.at;

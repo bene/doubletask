@@ -1,18 +1,19 @@
-import { PLAN_DEADLINE_HOUR, type PersonOverview, type Task } from "@doubletask/shared";
+import { describeRepeat, PLAN_DEADLINE_HOUR, type PersonOverview, type Series, type Task } from "@doubletask/shared";
 import { Alert, Button, Card, ProgressBar } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, GripVertical, Lock, Share2, Sparkles } from "lucide-react";
+import { BellRing, CornerDownRight, GripVertical, Lock, Repeat as RepeatIcon, Share2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { AddTaskInput } from "../../components/AddTaskInput";
 import { BuddyTaskItem } from "../../components/BuddyTaskItem";
 import { PageHeader } from "../../components/PageHeader";
+import { RepeatDialog } from "../../components/RepeatDialog";
 import { TaskItem } from "../../components/TaskItem";
 import { TaskSkeleton } from "../../components/TaskSkeleton";
 import { UserAvatar } from "../../components/UserAvatar";
-import { firstName, formatCountdown, formatLongDate, formatTime, plural } from "../../lib/format";
+import { firstName, formatCountdown, formatLongDate, formatTime, formatUpcoming, plural } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
-import { overviewQuery, useNudge, useReorderTasks } from "../../lib/queries";
+import { overviewQuery, seriesQuery, useNudge, useReorderTasks, useUpdateSeries } from "../../lib/queries";
 
 export const Route = createFileRoute("/_app/plan")({
   validateSearch: (search: Record<string, unknown>): { draft?: string } => ({
@@ -68,6 +69,74 @@ function Deadline({ lockAt, editable, count }: { lockAt: number; editable: boole
   );
 }
 
+/** Today's unfinished tasks will move on to tomorrow at midnight, unless they're already on its list. */
+function CarryOverNote({ me }: { me: PersonOverview }) {
+  const tomorrow = me.tomorrow.tasks;
+  const open = me.today.tasks.filter(
+    (t) =>
+      t.status !== "done" &&
+      !tomorrow.some((n) => n.title.trim().toLowerCase() === t.title.trim().toLowerCase() || (t.seriesId && n.seriesId === t.seriesId)),
+  );
+  if (!open.length) return null;
+  const names = open.length === 1 ? `“${open[0]!.title}”` : `“${open[0]!.title}” and ${plural(open.length - 1, "more task")}`;
+  return (
+    <p className="flex items-start gap-2 px-1 text-sm text-muted">
+      <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>
+        {names} from today will move here at midnight if {open.length === 1 ? "it isn't" : "they aren't"} done. Carried-over tasks count toward
+        the streak, but you can remove them any time.
+      </span>
+    </p>
+  );
+}
+
+/** Every repeating task, with when it comes up next. Tap one to change or stop it. */
+function Repeats({ today }: { today: string }) {
+  const { data } = useQuery(seriesQuery);
+  const update = useUpdateSeries();
+  const [editing, setEditing] = useState<Series | null>(null);
+  if (!data?.length) return null;
+  return (
+    <Card>
+      <Card.Header>
+        <Card.Title className="text-lg">Repeating</Card.Title>
+        <Card.Description>These land on your plan by themselves. Tap one to change or stop it.</Card.Description>
+      </Card.Header>
+      <Card.Content>
+        <ul className="-mx-3 space-y-0.5">
+          {data.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => setEditing(s)}
+                className="outline-none focus-visible:focus-ring flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-surface-secondary"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden>
+                  <RepeatIcon className="size-3.5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] leading-snug font-medium">{s.title}</span>
+                  <span className="block truncate text-xs text-muted">{describeRepeat(s.repeat, s.startDate)}</span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{s.next ? `Next: ${formatUpcoming(s.next, today)}` : "Ended"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card.Content>
+      <RepeatDialog
+        isOpen={!!editing}
+        onOpenChange={(open) => !open && setEditing(null)}
+        anchor={editing?.startDate ?? today}
+        from={today}
+        value={editing?.repeat ?? null}
+        title={editing?.title}
+        onSave={(repeat) => editing && update.mutate({ id: editing.id, repeat })}
+      />
+    </Card>
+  );
+}
+
 function MyPlan({ me, draft }: { me: PersonOverview; draft?: string }) {
   const { tasks, date, editable } = me.tomorrow;
   const reorder = useReorderTasks();
@@ -112,7 +181,7 @@ function MyPlan({ me, draft }: { me: PersonOverview; draft?: string }) {
                 key={task.id}
                 task={task}
                 mode="plan"
-                canEdit={editable || task.late}
+                canEdit={editable || task.late || !!task.carriedFrom}
                 onMove={{
                   up: i > 0 ? () => move(tasks, i, i - 1) : undefined,
                   down: i < tasks.length - 1 ? () => move(tasks, i, i + 1) : undefined,
@@ -144,6 +213,7 @@ function MyPlan({ me, draft }: { me: PersonOverview; draft?: string }) {
             ))}
           </ul>
         )}
+        <CarryOverNote me={me} />
       </Card.Content>
     </Card>
   );
@@ -219,7 +289,10 @@ function Plan() {
       )}
       <Deadline lockAt={me.tomorrow.lockAt} editable={me.tomorrow.editable} count={me.tomorrow.tasks.filter((t) => !t.late).length} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <MyPlan me={me} draft={draft} />
+        <div className="min-w-0 space-y-4">
+          <MyPlan me={me} draft={draft} />
+          <Repeats today={me.today.date} />
+        </div>
         {buddy && <BuddyPlan buddy={buddy} />}
       </div>
     </div>

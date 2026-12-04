@@ -4,6 +4,7 @@ import { requireUser } from "../utils/auth.ts";
 import { get, run } from "../utils/db.ts";
 import { fail } from "../utils/http.ts";
 import { notify } from "../utils/notify.ts";
+import { syncDays } from "../utils/sync.ts";
 import { getBuddy } from "../utils/users.ts";
 
 /** Remind your buddy to plan tomorrow — once per evening. */
@@ -11,6 +12,7 @@ export default defineHandler(async (event) => {
   const user = await requireUser(event);
   const buddy = await getBuddy(user);
   if (!buddy) fail(400, "Pair with a buddy first.");
+  await syncDays(buddy!);
   const tomorrow = addDays(todayIn(buddy!.timezone), 1);
   const planned = await get<{ n: number }>("SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND date = ?", buddy!.id, tomorrow);
   if (planned?.n) fail(409, `${buddy!.name} already planned tomorrow.`);
