@@ -12,6 +12,7 @@ WORKDIR /app
 # Dependency manifests first so the install layer is cached across code changes.
 COPY package.json deno.lock ./
 COPY packages/cli/package.json packages/cli/
+COPY packages/emails/package.json packages/emails/
 COPY packages/native/package.json packages/native/
 COPY packages/shared/package.json packages/shared/
 COPY packages/web/package.json packages/web/

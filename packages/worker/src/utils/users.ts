@@ -1,5 +1,6 @@
 import type { Me, PublicUser } from "@doubletask/shared";
 import { get } from "./db.ts";
+import { mailEnabled } from "./mail.ts";
 
 export interface UserRow {
   id: string;
@@ -17,6 +18,7 @@ export interface UserRow {
   notify_reminder: boolean;
   /** The local date the user's days were last brought up to date for (see syncDays). */
   synced_on: string | null;
+  email_verified_at: Date | null;
   created_at: Date;
 }
 
@@ -39,6 +41,7 @@ export async function toMe(user: UserRow): Promise<Me> {
   return {
     ...toPublicUser(user),
     email: user.email,
+    emailVerified: !!user.email_verified_at || !mailEnabled(),
     inviteCode: user.invite_code,
     prefs: {
       notifyStart: user.notify_start,

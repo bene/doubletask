@@ -23,9 +23,13 @@ CREATE TABLE IF NOT EXISTS users (
   notify_cheer BOOLEAN NOT NULL DEFAULT TRUE,
   notify_reminder BOOLEAN NOT NULL DEFAULT TRUE,
   synced_on DATE,
+  -- When the address was confirmed through an emailed link.
+  email_verified_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   CHECK (buddy_id <> id)
 );
+-- For databases created before email verification.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
@@ -33,6 +37,18 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TIMESTAMPTZ NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL
 );
+
+-- Tokens in emailed links. Like sessions, only a hash is stored. A token only works for
+-- the address it was sent to.
+CREATE TABLE IF NOT EXISTS email_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose TEXT NOT NULL CHECK (purpose IN ('verify_email', 'reset_password')),
+  email TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_tokens_user ON email_tokens (user_id, purpose, created_at);
 
 -- Repeating tasks. Occurrences are created as tasks for today and tomorrow;
 -- materialized_through is the last day that has been considered, so an

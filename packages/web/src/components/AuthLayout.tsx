@@ -1,4 +1,4 @@
-import { CalendarClock, Flame, Users } from "lucide-react";
+import { CalendarClock, Flame, Users, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo, LogoMark } from "./Logo";
 
@@ -51,5 +51,18 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </main>
     </div>
+  );
+}
+
+/** A large icon above the heading of a status screen, like "Check your inbox". */
+export function AuthIcon({ icon: Icon, tone = "accent" }: { icon: LucideIcon; tone?: "accent" | "danger" }) {
+  return (
+    <span
+      className={`mb-6 grid size-14 place-items-center rounded-2xl ${
+        tone === "danger" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent"
+      }`}
+    >
+      <Icon className="size-7" aria-hidden />
+    </span>
   );
 }

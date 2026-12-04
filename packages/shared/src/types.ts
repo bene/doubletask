@@ -41,6 +41,8 @@ export interface PublicUser {
 
 export interface Me extends PublicUser {
   email: string;
+  /** False until the address is confirmed. Always true when the server can't send email, since there'd be no way to confirm it. */
+  emailVerified: boolean;
   inviteCode: string;
   prefs: Prefs;
   buddy: PublicUser | null;
