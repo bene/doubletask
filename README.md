@@ -86,7 +86,7 @@ deno task typecheck
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push keys. If unset, a key pair is generated once and stored in the database. |
 | `VAPID_SUBJECT` | Contact for push services, e.g. `mailto:you@example.com` |
 | `PORT` | Production server port |
-| `SMTP_URL` | SMTP server for emails, e.g. `smtps://user:password@smtp.example.com:465` (`smtp://…:587` upgrades with STARTTLS). URL-encode special characters in the password. |
+| `SMTP_URL` | SMTP server for emails, e.g. `smtps://user:password@smtp.example.com:465` (`smtp://…:587` upgrades with STARTTLS). For [Resend](https://resend.com/docs/send-with-smtp): `smtps://resend:<API key>@smtp.resend.com:465`. URL-encode special characters in the password. |
 | `MAIL_FROM` | Sender, e.g. `DoubleTask <hello@example.com>`. Defaults to `noreply@` the `APP_URL` host. |
 | `APP_URL` | The app's public URL, e.g. `https://doubletask.app`, for links in emails. Required for email in production: links are never built from the request's `Host` header. |
 
@@ -104,7 +104,7 @@ The templates live in `packages/emails/emails` and reuse the app's colors, font 
 
 The same address gets at most one email of a kind a minute, and five an hour. Emailed tokens are stored hashed, like sessions, and only work for the address they were sent to.
 
-- **In production** emails need `SMTP_URL` and `APP_URL`. Without them, email is off: nobody is asked to confirm their address, and *Forgot password?* says the server can't send email. The server logs which mode it's in at startup.
+- **In production** emails need `SMTP_URL` and `APP_URL`. Without them, or with an `SMTP_URL` that isn't a valid URL, email is off: nobody is asked to confirm their address, and *Forgot password?* says the server can't send email. The server logs which mode it's in at startup.
 - **In dev** without `SMTP_URL`, emails are written to the server log, links included. Set `SMTP_URL` to send them, for example to a local [Mailpit](https://mailpit.axllent.org) (`smtp://localhost:1025`).
 
 ### Database
