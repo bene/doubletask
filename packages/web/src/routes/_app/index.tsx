@@ -12,7 +12,7 @@ import { ProgressRing } from "../../components/ProgressRing";
 import { InstallCard } from "../../components/PwaPrompts";
 import { TaskItem } from "../../components/TaskItem";
 import { TaskSkeleton } from "../../components/TaskSkeleton";
-import { firstName, formatCountdown, formatLongDate, greeting } from "../../lib/format";
+import { formatCountdown, formatLongDate, greeting } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { overviewQuery } from "../../lib/queries";
 
@@ -103,7 +103,7 @@ function MyTasks({ me }: { me: PersonOverview }) {
 }
 
 function BuddyTasks({ buddy }: { buddy: PersonOverview }) {
-  const name = firstName(buddy.user.name);
+  const name = buddy.user.name;
   const { tasks } = buddy.today;
   return (
     <Card className="h-full">
@@ -181,7 +181,7 @@ function Today() {
     <div className="space-y-4">
       <PageHeader
         eyebrow={formatLongDate(me.today.date)}
-        title={`${greeting(hour)}, ${firstName(me.user.name)}`}
+        title={`${greeting(hour)}, ${me.user.name}`}
         actions={
           <Link to="/focus" className="button button--secondary button--md hidden sm:inline-flex">
             <Timer className="size-4" /> Focus room
@@ -210,7 +210,7 @@ function Today() {
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="buddy" className="flex-1">
-                {firstName(buddy.user.name)}
+                {buddy.user.name}
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

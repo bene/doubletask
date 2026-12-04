@@ -9,7 +9,7 @@ import { Heatmap } from "../../components/Heatmap";
 import { heatColor, levelOf } from "../../lib/heat";
 import { PageHeader } from "../../components/PageHeader";
 import { UserAvatar } from "../../components/UserAvatar";
-import { firstName, formatLongDate, formatShortDate, plural } from "../../lib/format";
+import { formatLongDate, formatShortDate, plural } from "../../lib/format";
 import { dayQuery, historyQuery, overviewQuery, type Who } from "../../lib/queries";
 
 export const Route = createFileRoute("/_app/progress")({
@@ -156,7 +156,7 @@ function HistoryCard({ who }: { who: Who }) {
       </Card>
     );
   }
-  const name = firstName(data.user.name);
+  const name = data.user.name;
   return (
     <Card>
       <Card.Header className="flex flex-row items-center gap-3">
@@ -181,7 +181,7 @@ function Progress() {
   const { data } = useQuery(overviewQuery);
   if (!data) return <PageHeader eyebrow="Progress" title="Streaks" />;
   const { me, buddy, duoStreak } = data;
-  const buddyName = buddy ? firstName(buddy.user.name) : "Buddy";
+  const buddyName = buddy ? buddy.user.name : "Buddy";
 
   const streakFootnote = (s: typeof me.streak, whose: string) =>
     s.todayComplete

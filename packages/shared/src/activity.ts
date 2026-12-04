@@ -2,7 +2,7 @@ import type { Activity } from "./types.ts";
 
 /** Human copy for an activity — shared by the in-app feed and push notifications. */
 export function describeActivity(a: Pick<Activity, "type" | "actorName" | "taskTitle" | "emoji" | "meta">) {
-  const name = a.actorName.split(/\s+/)[0] || a.actorName;
+  const name = a.actorName;
   const task = a.taskTitle ? `“${a.taskTitle}”` : "a task";
   const progress = a.meta?.total ? `${a.meta.done ?? 0} of ${a.meta.total} done today.` : "";
   switch (a.type) {

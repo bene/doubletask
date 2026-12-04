@@ -10,7 +10,6 @@ import { QrCode } from "../components/QrCode";
 import { UserAvatar } from "../components/UserAvatar";
 import { api } from "../lib/api";
 import { celebrate } from "../lib/celebrate";
-import { firstName } from "../lib/format";
 import { PUBLIC_ORIGIN } from "../lib/native";
 import { enablePush, getPushState, shareOrCopy, type PushState } from "../lib/pwa";
 import { meQuery, signOut } from "../lib/queries";
@@ -69,7 +68,7 @@ function AddBuddy({ me }: { me: Me }) {
   const share = async () => {
     const result = await shareOrCopy({
       title: "Be my DoubleTask buddy",
-      text: `${firstName(me.name)} wants to plan and get things done together with you on DoubleTask.`,
+      text: `${me.name} wants to plan and get things done together with you on DoubleTask.`,
       url: link,
     });
     if (result === "copied") {
@@ -167,7 +166,7 @@ function StayInSync({ me }: { me: Me }) {
   const [push, setPush] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => void getPushState().then(setPush), []);
-  const buddy = firstName(me.buddy!.name);
+  const buddy = me.buddy!.name;
 
   return (
     <>
