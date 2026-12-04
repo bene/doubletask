@@ -11,7 +11,7 @@ import { RepeatDialog } from "../../components/RepeatDialog";
 import { TaskItem } from "../../components/TaskItem";
 import { TaskSkeleton } from "../../components/TaskSkeleton";
 import { UserAvatar } from "../../components/UserAvatar";
-import { firstName, formatCountdown, formatLongDate, formatTime, formatUpcoming, plural } from "../../lib/format";
+import { formatCountdown, formatLongDate, formatTime, formatUpcoming, plural } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { overviewQuery, seriesQuery, useNudge, useReorderTasks, useUpdateSeries } from "../../lib/queries";
 
@@ -221,7 +221,7 @@ function MyPlan({ me, draft }: { me: PersonOverview; draft?: string }) {
 
 function BuddyPlan({ buddy }: { buddy: PersonOverview }) {
   const nudge = useNudge();
-  const name = firstName(buddy.user.name);
+  const name = buddy.user.name;
   const { tasks, editable, lockAt } = buddy.tomorrow;
   return (
     <Card>

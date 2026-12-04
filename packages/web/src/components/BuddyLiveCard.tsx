@@ -1,7 +1,7 @@
 import type { PersonOverview } from "@doubletask/shared";
 import { Card } from "@heroui/react";
 import { Coffee, PartyPopper, Sparkles } from "lucide-react";
-import { firstName, formatDuration } from "../lib/format";
+import { formatDuration } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { CheerButton } from "./BuddyTaskItem";
 import { ProgressRing } from "./ProgressRing";
@@ -13,7 +13,7 @@ import { UserAvatar } from "./UserAvatar";
  */
 export function BuddyLiveCard({ buddy, onOpen }: { buddy: PersonOverview; onOpen?: () => void }) {
   const now = useNow(15_000);
-  const name = firstName(buddy.user.name);
+  const name = buddy.user.name;
   const tasks = buddy.today.tasks;
   const done = tasks.filter((t) => t.status === "done").length;
   const current = tasks.find((t) => t.status === "doing");

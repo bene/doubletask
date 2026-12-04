@@ -81,5 +81,3 @@ export function greeting(hour = new Date().getHours()) {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-export const firstName = (name: string) => name.split(/\s+/)[0] ?? name;

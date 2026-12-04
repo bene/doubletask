@@ -6,7 +6,7 @@ import { Check, Coffee, Maximize2, Minimize2, Pause, PartyPopper, Play } from "l
 import { useEffect, useState } from "react";
 import { CheerButton } from "../../components/BuddyTaskItem";
 import { UserAvatar } from "../../components/UserAvatar";
-import { firstName, formatClock } from "../../lib/format";
+import { formatClock } from "../../lib/format";
 import { useNow, useWakeLock } from "../../lib/hooks";
 import { isNative, setImmersive } from "../../lib/native";
 import { overviewQuery, useUpdateTask } from "../../lib/queries";
@@ -81,7 +81,7 @@ function MyFocus({ me }: { me: PersonOverview }) {
 }
 
 function BuddyFocus({ buddy }: { buddy: PersonOverview }) {
-  const name = firstName(buddy.user.name);
+  const name = buddy.user.name;
   const current = buddy.today.tasks.find((t) => t.status === "doing");
   const left = buddy.today.tasks.filter((t) => t.status !== "done").length;
   return (
@@ -144,7 +144,7 @@ function Focus() {
         <div>
           <p className="text-sm font-semibold text-muted">Focus room</p>
           <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">
-            Working alongside {data.buddy ? firstName(data.buddy.user.name) : "your buddy"}
+            Working alongside {data.buddy ? data.buddy.user.name : "your buddy"}
           </h1>
         </div>
         <div className="flex items-center gap-2">

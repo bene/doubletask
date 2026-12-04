@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CalendarClock, Flame, Settings, Sun, Timer } from "lucide-react";
 import { useEffect } from "react";
-import { firstName } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { setAppBadge } from "../lib/pwa";
 import { meQuery, overviewQuery } from "../lib/queries";
@@ -84,10 +83,10 @@ export function AppShell() {
             <div className="flex items-center gap-3 rounded-2xl bg-surface-secondary p-3">
               <UserAvatar name={overview.buddy.user.name} who="buddy" size="sm" online={overview.buddy.online} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{firstName(overview.buddy.user.name)}</p>
+                <p className="truncate text-sm font-semibold">{overview.buddy.user.name}</p>
                 <p className="text-xs text-muted">Your buddy</p>
               </div>
-              <StreakFlame streak={overview.buddy.streak} name={firstName(overview.buddy.user.name)} size="sm" />
+              <StreakFlame streak={overview.buddy.streak} name={overview.buddy.user.name} size="sm" />
             </div>
           )}
           {me && overview && (

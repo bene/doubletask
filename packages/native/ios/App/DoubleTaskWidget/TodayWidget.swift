@@ -86,7 +86,7 @@ private struct RingBadge: View {
             // Shrinks to fit on the smallest widget sizes.
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: 58)
-            Text(person?.firstName ?? "Buddy")
+            Text(person?.name ?? "Buddy")
                 .font(.caption2.weight(.medium))
                 .lineLimit(1)
                 .foregroundStyle(person == nil ? .secondary : .primary)
@@ -108,7 +108,7 @@ private struct RingBadge: View {
 
     private var accessibilityText: String {
         guard let person else { return "No buddy yet" }
-        return "\(person.firstName): \(person.done) of \(person.planned) done"
+        return "\(person.name): \(person.done) of \(person.planned) done"
     }
 }
 
@@ -130,7 +130,7 @@ private struct PersonSummary: View {
                     .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 4) {
-                            Text(person.firstName).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            Text(person.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                             Spacer(minLength: 0)
                             StreakLabel(count: person.streak)
                         }

@@ -22,7 +22,6 @@ import { PageHeader } from "../../components/PageHeader";
 import { InstallCard } from "../../components/PwaPrompts";
 import { UserAvatar } from "../../components/UserAvatar";
 import { api } from "../../lib/api";
-import { firstName } from "../../lib/format";
 import { isNative } from "../../lib/native";
 import { disablePush, enablePush, getPushState, isStandalone, type PushState } from "../../lib/pwa";
 import { meQuery, signOut, useSaveProfile } from "../../lib/queries";
@@ -219,7 +218,7 @@ function Buddy({ me }: { me: Me }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   if (!me.buddy) return null;
-  const name = firstName(me.buddy.name);
+  const name = me.buddy.name;
   const since = me.pairedAt ? new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(me.pairedAt) : null;
   return (
     <Section title="Your buddy">

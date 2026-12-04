@@ -67,7 +67,7 @@ private struct PersonHeatmap: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Circle().fill(Palette.color(who)).frame(width: 7, height: 7)
-                Text(person?.firstName ?? "Buddy").font(.caption.weight(.semibold)).lineLimit(1)
+                Text(person?.name ?? "Buddy").font(.caption.weight(.semibold)).lineLimit(1)
                 if stale { StaleBadge() }
                 Spacer(minLength: 0)
                 if let person { StreakLabel(count: person.streak) }
@@ -93,7 +93,7 @@ private struct CompactPersonHeatmap: View {
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
             VStack(spacing: 3) {
-                Text(String((person?.firstName ?? "?").prefix(1)).uppercased())
+                Text(String((person?.name ?? "?").prefix(1)).uppercased())
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.white)
                     .frame(width: 18, height: 18)
@@ -109,7 +109,7 @@ private struct CompactPersonHeatmap: View {
             }
             .frame(width: 22)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(person.map { "\($0.firstName), \($0.streak)-day streak" } ?? "No buddy yet")
+            .accessibilityLabel(person.map { "\($0.name), \($0.streak)-day streak" } ?? "No buddy yet")
 
             if let person {
                 HeatmapGrid(days: person.days, today: person.today, who: who, maxCell: 8)

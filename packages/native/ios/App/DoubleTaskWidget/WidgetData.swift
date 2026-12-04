@@ -18,7 +18,6 @@ struct WidgetData: Codable {
         let streak: Int
         let days: [Day]
 
-        var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
         var progress: Double { planned == 0 ? 0 : min(1, Double(done) / Double(planned)) }
         var isPerfect: Bool { planned > 0 && done >= planned }
     }
