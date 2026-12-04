@@ -3,12 +3,23 @@ import type { H3Event } from "nitro/h3";
 import { createTransport, type Transporter } from "nodemailer";
 
 /**
+ * SMTP_URL, if it's a usable smtp:// or smtps:// URL. It holds the SMTP password, so it's checked
+ * here rather than by Nodemailer, whose parse error would quote it in the log. Never log it.
+ */
+export function smtpUrl() {
+  const raw = process.env.SMTP_URL?.trim();
+  if (!raw || !URL.canParse(raw)) return undefined;
+  const url = new URL(raw);
+  return (url.protocol === "smtp:" || url.protocol === "smtps:") && url.hostname ? raw : undefined;
+}
+
+/**
  * - `smtp`: emails go out through SMTP_URL.
- * - `log`: in dev without SMTP_URL, emails (links included) are written to the server log.
- * - `off`: in production, SMTP_URL and APP_URL are both needed.
+ * - `log`: in dev without a valid SMTP_URL, emails (links included) are written to the server log.
+ * - `off`: in production, a valid SMTP_URL and APP_URL are both needed.
  */
 export function mailMode(): "smtp" | "log" | "off" {
-  if (process.env.SMTP_URL && (process.env.APP_URL || import.meta.dev)) return "smtp";
+  if (smtpUrl() && (process.env.APP_URL || import.meta.dev)) return "smtp";
   return import.meta.dev ? "log" : "off";
 }
 
@@ -35,14 +46,14 @@ let transport: Transporter | undefined;
 export async function sendMail(to: string, email: Email) {
   switch (mailMode()) {
     case "smtp":
-      transport ??= createTransport(process.env.SMTP_URL!);
+      transport ??= createTransport(smtpUrl()!);
       await transport.sendMail({ from: sender(), to, subject: email.subject, html: email.html, text: email.text });
       return;
     case "log":
       console.info(`[mail] To: ${to}\n[mail] Subject: ${email.subject}\n\n${email.text}\n`);
       return;
     case "off":
-      console.warn(`[mail] Not sending "${email.subject}": set SMTP_URL and APP_URL to send email.`);
+      console.warn(`[mail] Not sending "${email.subject}": email is off (see the message at startup).`);
   }
 }
 
