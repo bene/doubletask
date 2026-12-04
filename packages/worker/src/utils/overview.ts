@@ -22,6 +22,7 @@ export async function personOverview(user: UserRow, now = Date.now()): Promise<P
     tomorrow: await dayBoard(user, addDays(today, 1), now),
     streak: computeStreak(stats, today),
     online: isOnline(user.id),
+    lastSeenAt: user.last_seen_at?.getTime() ?? null,
     stats,
   };
 }

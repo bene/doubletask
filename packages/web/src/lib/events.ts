@@ -79,7 +79,7 @@ export function useLiveUpdates(enabled: boolean) {
             break;
           case "presence":
             qc.setQueryData<Overview>(overviewQuery.queryKey, (o) =>
-              o?.buddy && o.buddy.user.id === event.userId ? { ...o, buddy: { ...o.buddy, online: event.online } } : o,
+              o?.buddy && o.buddy.user.id === event.userId ? { ...o, buddy: { ...o.buddy, online: event.online, lastSeenAt: event.lastSeenAt } } : o,
             );
             break;
         }

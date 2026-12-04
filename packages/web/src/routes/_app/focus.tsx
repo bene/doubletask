@@ -6,7 +6,7 @@ import { Check, Coffee, Maximize2, Minimize2, Pause, PartyPopper, Play } from "l
 import { useEffect, useState } from "react";
 import { CheerButton } from "../../components/BuddyTaskItem";
 import { UserAvatar } from "../../components/UserAvatar";
-import { formatClock } from "../../lib/format";
+import { formatClock, presenceLabel } from "../../lib/format";
 import { useNow, useWakeLock } from "../../lib/hooks";
 import { isNative, setImmersive } from "../../lib/native";
 import { overviewQuery, useUpdateTask } from "../../lib/queries";
@@ -80,6 +80,13 @@ function MyFocus({ me }: { me: PersonOverview }) {
   );
 }
 
+function BuddyPresence({ buddy }: { buddy: PersonOverview }) {
+  const now = useNow(15_000);
+  if (!buddy.online && buddy.lastSeenAt === null) return <p className="text-sm text-muted">Not in the app right now</p>;
+  const label = presenceLabel(buddy, now);
+  return <p className="text-sm text-muted">{label[0].toUpperCase() + label.slice(1)}</p>;
+}
+
 function BuddyFocus({ buddy }: { buddy: PersonOverview }) {
   const name = buddy.user.name;
   const current = buddy.today.tasks.find((t) => t.status === "doing");
@@ -99,7 +106,7 @@ function BuddyFocus({ buddy }: { buddy: PersonOverview }) {
             <Coffee className="size-5 text-muted" aria-hidden />
             {left === 0 && buddy.today.tasks.length ? `${name} is done for today` : `${name} is taking a break`}
           </p>
-          <p className="text-sm text-muted">{buddy.online ? "Online now" : "Not in the app right now"}</p>
+          <BuddyPresence buddy={buddy} />
         </>
       )}
       <CheerButton size="md" label={`Cheer ${name} on`} taskId={current?.id} />

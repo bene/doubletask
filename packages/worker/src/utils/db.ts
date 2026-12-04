@@ -25,11 +25,15 @@ CREATE TABLE IF NOT EXISTS users (
   synced_on DATE,
   -- When the address was confirmed through an emailed link.
   email_verified_at TIMESTAMPTZ,
+  -- When the user last had the app open (see utils/bus.ts).
+  last_seen_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   CHECK (buddy_id <> id)
 );
 -- For databases created before email verification.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+-- For databases created before last-seen times.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,

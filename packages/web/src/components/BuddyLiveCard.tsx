@@ -1,7 +1,7 @@
 import type { PersonOverview } from "@doubletask/shared";
 import { Card } from "@heroui/react";
 import { Coffee, PartyPopper, Sparkles } from "lucide-react";
-import { formatDuration } from "../lib/format";
+import { formatDuration, presenceLabel } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { CheerButton } from "./BuddyTaskItem";
 import { ProgressRing } from "./ProgressRing";
@@ -64,7 +64,7 @@ export function BuddyLiveCard({ buddy, onOpen }: { buddy: PersonOverview; onOpen
           <div className="min-w-0 flex-1" aria-live="polite">
             <div className="mb-0.5 flex items-center gap-2">
               <span className="font-bold">{name}</span>
-              <span className="text-xs text-muted">{buddy.online ? "online now" : "away"}</span>
+              <span className="text-xs text-muted">{presenceLabel(buddy, now)}</span>
             </div>
             {status}
           </div>

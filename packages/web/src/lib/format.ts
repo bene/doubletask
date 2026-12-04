@@ -73,6 +73,13 @@ export function relativeTime(ts: number, now = Date.now()) {
   return rtf.format(Math.round(diff / 86400), "day");
 }
 
+/** "online now", "last seen 5 minutes ago", "last seen yesterday"; "away" if we've never seen them. */
+export function presenceLabel({ online, lastSeenAt }: { online: boolean; lastSeenAt: number | null }, now = Date.now()) {
+  if (online) return "online now";
+  if (lastSeenAt === null) return "away";
+  return `last seen ${relativeTime(Math.min(lastSeenAt, now), now)}`;
+}
+
 export function greeting(hour = new Date().getHours()) {
   if (hour < 5) return "Burning the midnight oil";
   if (hour < 12) return "Good morning";
