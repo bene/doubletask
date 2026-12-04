@@ -27,6 +27,7 @@ function Login() {
   const { redirect: to, code } = Route.useSearch();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -61,7 +62,7 @@ function Login() {
             </Alert.Content>
           </Alert>
         )}
-        <TextField name="email" type="email" isRequired autoComplete="email">
+        <TextField name="email" type="email" isRequired autoComplete="email" value={email} onChange={setEmail}>
           <Label>Email</Label>
           <Input placeholder="you@example.com" />
           <FieldError />
@@ -71,6 +72,13 @@ function Login() {
           <Input placeholder="••••••••" />
           <FieldError />
         </TextField>
+        <Link
+          to="/forgot-password"
+          search={{ email: email.trim() || undefined }}
+          className="-mt-1 self-end text-sm font-semibold text-accent hover:underline"
+        >
+          Forgot password?
+        </Link>
         <Button type="submit" size="lg" fullWidth isPending={pending} className="mt-2">
           Sign in
         </Button>

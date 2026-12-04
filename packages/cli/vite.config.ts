@@ -119,7 +119,8 @@ export default defineConfig(({ command, mode }) => {
         injectManifest: {
           globDirectory: dir("../../.output/public"),
           globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
-          globIgnores: ["screenshots/**"],
+          // email/ holds the logo and font that emails load (packages/emails), not app assets.
+          globIgnores: ["screenshots/**", "email/**"],
         },
         devOptions: {
           enabled: true,

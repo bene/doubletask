@@ -1,9 +1,11 @@
 import { isValidTimeZone, LIMITS } from "@doubletask/shared";
 import { defineHandler } from "nitro";
+import { sendVerificationEmail } from "../../utils/account-mail.ts";
 import { hashPassword, startSession } from "../../utils/auth.ts";
 import { get, run } from "../../utils/db.ts";
 import { body, fail, str } from "../../utils/http.ts";
 import { newId, newInviteCode, randomColor } from "../../utils/ids.ts";
+import { mailEnabled, sendInBackground } from "../../utils/mail.ts";
 import { pairUsers } from "../../utils/pairing.ts";
 import { getUser, toMe, type UserRow } from "../../utils/users.ts";
 
@@ -35,5 +37,6 @@ export default defineHandler(async (event) => {
   if (inviter && !inviter.buddy_id) await pairUsers(user, inviter);
 
   await startSession(event, id);
+  if (mailEnabled()) sendInBackground(event, sendVerificationEmail(event, user));
   return toMe(user);
 });

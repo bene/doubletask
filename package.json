@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "deno task --filter @doubletask/cli dev",
+    "dev:emails": "deno task --filter @doubletask/emails dev",
     "build": "deno task typecheck && deno task --filter @doubletask/cli build",
     "build:native": "deno task --filter @doubletask/native build",
     "start": "deno run -A .output/server/index.mjs",

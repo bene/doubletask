@@ -348,6 +348,20 @@ export function useSaveProfile() {
   });
 }
 
+/** Email another confirmation link to the signed-in user. */
+export function useResendVerification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api("/auth/resend-verification", { body: {} }),
+    onSuccess: () => toast.success("Sent! Check your inbox", { description: "The link works for 24 hours." }),
+    onError: (err) => {
+      toast.warning(err instanceof Error ? err.message : "Couldn't send the email.");
+      // Maybe it's confirmed already (in another tab, or on another device).
+      void qc.invalidateQueries({ queryKey: meQuery.queryKey });
+    },
+  });
+}
+
 export async function signOut(qc: QueryClient) {
   await api("/auth/logout", { body: {} }).catch(() => undefined);
   await setSessionToken(null);

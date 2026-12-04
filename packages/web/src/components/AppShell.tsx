@@ -10,6 +10,7 @@ import { ActivityBell } from "./ActivityBell";
 import { Logo, LogoMark } from "./Logo";
 import { StreakFlame } from "./StreakFlame";
 import { UserAvatar } from "./UserAvatar";
+import { VerifyEmailBanner } from "./VerifyEmailBanner";
 
 const NAV = [
   { to: "/", label: "Today", icon: Sun },
@@ -122,6 +123,7 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-6 lg:pt-8 lg:pb-12">
+          {me && !me.emailVerified && !focusMode && <VerifyEmailBanner email={me.email} />}
           <Outlet />
         </main>
       </div>

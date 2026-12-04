@@ -9,6 +9,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - **Live progress.** You see your buddy's tasks, what they're working on right now (with a timer) and whether they're online. When one of you starts or finishes a task, the other gets a push notification and an in-app toast, with a one-tap emoji cheer.
 - **Streaks.** A day counts when at least one task was planned and every planned task got done. There are personal streaks, a duo streak (days you *both* nailed it), and a calendar heatmap for each person.
 - **Focus room.** A side-by-side stopwatch view of you and your buddy, with Screen Wake Lock and full screen.
+- **Account emails.** After signing up you get a link to confirm your email, and the app shows a reminder until you do. *Forgot password?* on the sign-in page emails a reset link; resetting signs you out everywhere else and sends a "your password was changed" notice.
 
 ## Stack
 
@@ -17,6 +18,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 | `packages/web` | React 19, HeroUI v3, Tailwind v4, TanStack Router + Query, custom Workbox service worker (`src/sw.ts`) |
 | `packages/worker` | Nitro v3 API (`src/api`), Postgres (embedded PGlite, or a server via `DATABASE_URL`), SSE, Web Push, scheduled tasks |
 | `packages/shared` | Types, time-zone-aware date helpers, streak logic, and notification copy shared by client and server |
+| `packages/emails` | Transactional emails built with [React Email](https://react.email), rendered by the worker and sent with Nodemailer |
 | `packages/cli` | Owns the build: wires `web` + `worker` into one Vite + Nitro app, plus `vite-plugin-pwa` |
 | `packages/native` | Capacitor iOS and Android apps wrapping the `web` client, plus the iOS home screen widgets |
 
@@ -69,6 +71,7 @@ The workspace is managed with [Deno](https://deno.com). Dependencies stay in `pa
 ```sh
 deno install        # install dependencies
 deno task dev       # start the dev server (PGlite database in .data/pglite-dev)
+deno task dev:emails  # preview the emails at http://localhost:3030 (runs on Node, which React Email's preview needs)
 deno task build     # typecheck, then build to .output/
 deno task start     # run the production server (PGlite database in ./.data/pglite)
 deno task lint
@@ -83,8 +86,26 @@ deno task typecheck
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push keys. If unset, a key pair is generated once and stored in the database. |
 | `VAPID_SUBJECT` | Contact for push services, e.g. `mailto:you@example.com` |
 | `PORT` | Production server port |
+| `SMTP_URL` | SMTP server for emails, e.g. `smtps://user:password@smtp.example.com:465` (`smtp://…:587` upgrades with STARTTLS). URL-encode special characters in the password. |
+| `MAIL_FROM` | Sender, e.g. `DoubleTask <hello@example.com>`. Defaults to `noreply@` the `APP_URL` host. |
+| `APP_URL` | The app's public URL, e.g. `https://doubletask.app`, for links in emails. Required for email in production: links are never built from the request's `Host` header. |
 
 Push notifications and service workers need a secure context, so use `localhost` or HTTPS.
+
+### Emails
+
+The templates live in `packages/emails/emails` and reuse the app's colors, font (Plus Jakarta Sans, where the email client loads web fonts) and logo. They have a dark version for clients that support `prefers-color-scheme`. Their logo and font are served from `packages/web/public/email`, which `packages/emails/emails/static` links to for the preview.
+
+| Email | Sent when |
+| --- | --- |
+| Confirm your email | Someone signs up, or asks for a new link from the app's reminder. The link works for 24 hours and doesn't need a session, so it can open in any browser. |
+| Reset your password | Someone asks on *Forgot password?*. The response is the same whether or not the account exists. The link works once, for an hour. |
+| Your password was changed | A password reset goes through. |
+
+The same address gets at most one email of a kind a minute, and five an hour. Emailed tokens are stored hashed, like sessions, and only work for the address they were sent to.
+
+- **In production** emails need `SMTP_URL` and `APP_URL`. Without them, email is off: nobody is asked to confirm their address, and *Forgot password?* says the server can't send email. The server logs which mode it's in at startup.
+- **In dev** without `SMTP_URL`, emails are written to the server log, links included. Set `SMTP_URL` to send them, for example to a local [Mailpit](https://mailpit.axllent.org) (`smtp://localhost:1025`).
 
 ### Database
 
@@ -99,6 +120,7 @@ The `Dockerfile` builds the app and runs the Nitro server on Deno as a non-root 
 
 - **Mount a persistent volume at `/app/.data`**, unless you set `DATABASE_URL`. The PGlite database lives there. Without the volume, every redeploy wipes all data.
 - Set `VAPID_SUBJECT`. Also set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` if you don't want the keys tied to the database.
+- Set `SMTP_URL`, `MAIL_FROM` and `APP_URL` (your HTTPS domain) to send account emails.
 - Run a **single replica**. The in-process SSE bus and the scheduled reminders assume one instance. With PGlite, also stop the old container before the new one starts (no start-first rolling updates): two processes must never open the same data directory.
 
 In Dokploy: create an Application, set *Build Type* to **Dockerfile**, add a volume mount at `/app/.data`, then add a domain with HTTPS pointing to container port `3000`.
