@@ -19,6 +19,7 @@ export interface UserRow {
   /** The local date the user's days were last brought up to date for (see syncDays). */
   synced_on: string | null;
   email_verified_at: Date | null;
+  last_seen_at: Date | null;
   created_at: Date;
 }
 

@@ -72,6 +72,8 @@ export interface PersonOverview {
   tomorrow: DayBoard;
   streak: StreakInfo;
   online: boolean;
+  /** When they last had the app open: while online, when they came online. Null if never recorded. */
+  lastSeenAt: number | null;
 }
 
 export interface Overview {
@@ -146,7 +148,7 @@ export type ServerEvent =
   | { type: "tasks"; userId: string }
   | { type: "activity"; activity: Activity }
   | { type: "buddy" }
-  | { type: "presence"; userId: string; online: boolean };
+  | { type: "presence"; userId: string; online: boolean; lastSeenAt: number };
 
 export const CHEER_EMOJIS = ["👏", "🔥", "💪", "🎉", "☕️", "🫶"] as const;
 export type CheerEmoji = (typeof CHEER_EMOJIS)[number];
