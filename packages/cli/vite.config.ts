@@ -91,7 +91,7 @@ const manifest = {
 // The `cli` package owns the build: it wires the `web` frontend and the
 // `worker` API into one Nitro + Vite server. web/ and worker/ stay pure source.
 // `--mode native` builds only the client, into the Capacitor project (see packages/native).
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const native = mode === "native";
   if (native && !loadEnv(mode, dir("../web"), "VITE_").VITE_API_URL) {
     throw new Error("Native builds call the API cross-origin: set VITE_API_URL, e.g. VITE_API_URL=https://doubletask.app");
@@ -131,9 +131,12 @@ export default defineConfig(({ mode }) => {
         nitro({
           serverDir: dir("../worker/src"),
           output: { dir: dir("../../.output") },
-          experimental: { database: true, tasks: true },
-          database: { default: { connector: "sqlite", options: { path: ".data/doubletask.sqlite" } } },
-          devDatabase: { default: { connector: "sqlite", options: { path: dir("../../.data/doubletask-dev.sqlite") } } },
+          experimental: { tasks: true },
+          // PGlite loads its WebAssembly files from its own package, so it ships next to the bundle.
+          traceDeps: ["@electric-sql/pglite"],
+          // Without DATABASE_URL, PGlite keeps the database in `pgliteDir` (see worker/src/utils/db.ts).
+          // NITRO_PGLITE_DIR overrides it at runtime.
+          runtimeConfig: { pgliteDir: command === "serve" ? dir("../../.data/pglite-dev") : ".data/pglite" },
           scheduledTasks: { "*/5 * * * *": ["reminders:plan"] },
         }),
       tanstackRouter({

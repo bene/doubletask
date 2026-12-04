@@ -16,7 +16,7 @@ export default defineHandler(async (event) => {
   if (!canChange(user, task)) {
     fail(403, "This plan is locked — planned tasks stay on the list. You can still finish it!");
   }
-  await run("DELETE FROM tasks WHERE id = ?", task.id);
+  await run("DELETE FROM tasks WHERE id = $1", task.id);
   publish([user.id, user.buddy_id], { type: "tasks", userId: user.id });
   return { ok: true };
 });

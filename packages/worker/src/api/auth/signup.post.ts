@@ -17,19 +17,19 @@ export default defineHandler(async (event) => {
   if (!name) fail(400, "Tell us what to call you.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, "That email doesn't look right.");
   if (password.length < LIMITS.passwordMin) fail(400, `Use at least ${LIMITS.passwordMin} characters for your password.`);
-  if (await get("SELECT 1 FROM users WHERE email = ?", email)) fail(409, "An account with this email already exists.");
+  if (await get("SELECT 1 FROM users WHERE email = $1", email)) fail(409, "An account with this email already exists.");
 
   const inviteCode = str(input.inviteCode).toUpperCase();
-  const inviter = inviteCode ? await get<UserRow>("SELECT * FROM users WHERE invite_code = ?", inviteCode) : undefined;
+  const inviter = inviteCode ? await get<UserRow>("SELECT * FROM users WHERE invite_code = $1", inviteCode) : undefined;
 
   let code = newInviteCode();
-  while (await get("SELECT 1 FROM users WHERE invite_code = ?", code)) code = newInviteCode();
+  while (await get("SELECT 1 FROM users WHERE invite_code = $1", code)) code = newInviteCode();
 
   const id = newId();
   await run(
     `INSERT INTO users (id, email, name, password_hash, timezone, color, invite_code, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, email, name, await hashPassword(password), timezone, randomColor(), code, Date.now(),
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    id, email, name, await hashPassword(password), timezone, randomColor(), code, new Date(),
   );
   const user = (await getUser(id))!;
   if (inviter && !inviter.buddy_id) await pairUsers(user, inviter);

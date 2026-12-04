@@ -1,5 +1,6 @@
 import type { Repeat } from "./repeat.ts";
 
+/** Also listed in the CHECK on tasks.status (worker/src/utils/db.ts). */
 export type TaskStatus = "todo" | "doing" | "done";
 
 export interface Task {
@@ -116,6 +117,7 @@ export interface WidgetData {
   serverTime: number;
 }
 
+/** Also listed in the CHECK on activity.type (worker/src/utils/db.ts). */
 export type ActivityType =
   | "task_started"
   | "task_finished"

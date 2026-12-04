@@ -26,7 +26,8 @@ RUN deno task --filter @doubletask/cli build \
  && deno task typecheck
 
 # ---------------------------------------------------------------------------
-# Runtime: the Nitro output is fully bundled, so only `.output` is needed.
+# Runtime: the Nitro output is self-contained (PGlite, which can't be bundled,
+# is copied into .output/server/node_modules), so only `.output` is needed.
 # ---------------------------------------------------------------------------
 FROM denoland/deno:${DENO_VERSION} AS runtime
 WORKDIR /app
@@ -37,8 +38,9 @@ ENV NODE_ENV=production \
 
 COPY --from=build --chown=deno:deno /app/.output ./.output
 
-# SQLite lives in /app/.data (relative to the working directory). Mount a
-# persistent volume here, or all users and tasks are lost on redeploy.
+# Without DATABASE_URL, the database (PGlite) lives in /app/.data (relative to the
+# working directory). Mount a persistent volume here, or all users and tasks are
+# lost on redeploy.
 RUN mkdir -p /app/.data && chown deno:deno /app/.data
 VOLUME ["/app/.data"]
 

@@ -4,6 +4,6 @@ import { run } from "../../utils/db.ts";
 
 export default defineHandler(async (event) => {
   const user = await requireUser(event);
-  await run("UPDATE activity SET read_at = ? WHERE user_id = ? AND read_at IS NULL", Date.now(), user.id);
+  await run("UPDATE activity SET read_at = $1 WHERE user_id = $2 AND read_at IS NULL", new Date(), user.id);
   return { ok: true };
 });

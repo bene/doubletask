@@ -7,30 +7,30 @@ interface Row {
   id: string;
   type: Activity["type"];
   actor_id: string;
-  actor_name: string | null;
+  actor_name: string;
   task_title: string | null;
   emoji: string | null;
-  meta: string | null;
-  created_at: number;
-  read_at: number | null;
+  meta: Activity["meta"];
+  created_at: Date;
+  read_at: Date | null;
 }
 
 export default defineHandler(async (event): Promise<Activity[]> => {
   const user = await requireUser(event);
   const rows = await all<Row>(
-    `SELECT a.*, u.name AS actor_name FROM activity a LEFT JOIN users u ON u.id = a.actor_id
-     WHERE a.user_id = ? ORDER BY a.created_at DESC LIMIT 60`,
+    `SELECT a.*, u.name AS actor_name FROM activity a JOIN users u ON u.id = a.actor_id
+     WHERE a.user_id = $1 ORDER BY a.created_at DESC LIMIT 60`,
     user.id,
   );
   return rows.map((r) => ({
     id: r.id,
     type: r.type,
     actorId: r.actor_id,
-    actorName: r.actor_name ?? "Your buddy",
+    actorName: r.actor_name,
     taskTitle: r.task_title,
     emoji: r.emoji,
-    meta: r.meta ? JSON.parse(r.meta) : null,
-    createdAt: r.created_at,
+    meta: r.meta,
+    createdAt: r.created_at.getTime(),
     read: r.read_at !== null,
   }));
 });

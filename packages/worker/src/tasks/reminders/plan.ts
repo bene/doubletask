@@ -13,7 +13,7 @@ export default defineTask({
   },
   async run() {
     const now = Date.now();
-    const users = await all<UserRow>("SELECT * FROM users WHERE buddy_id IS NOT NULL AND notify_reminder = 1");
+    const users = await all<UserRow>("SELECT * FROM users WHERE buddy_id IS NOT NULL AND notify_reminder");
     let sent = 0;
     for (const user of users) {
       if (zonedParts(now, user.timezone).hour !== PLAN_DEADLINE_HOUR - 1) continue;
@@ -21,13 +21,16 @@ export default defineTask({
       await syncDays(user, now);
       const tomorrow = addDays(todayIn(user.timezone, now), 1);
       const planned = await get<{ n: number }>(
-        "SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND date = ? AND late = 0",
+        "SELECT COUNT(*) AS n FROM tasks WHERE user_id = $1 AND date = $2 AND NOT late",
         user.id, tomorrow,
       );
       if (planned?.n) continue;
-      const res = await run("INSERT OR IGNORE INTO reminders_sent (user_id, kind, date) VALUES (?, 'plan', ?)", user.id, tomorrow);
-      if (!Number(res.changes ?? 0)) continue;
-      const buddy = await get<{ name: string }>("SELECT name FROM users WHERE id = ?", user.buddy_id);
+      const recorded = await run(
+        "INSERT INTO reminders_sent (user_id, kind, date) VALUES ($1, 'plan', $2) ON CONFLICT DO NOTHING",
+        user.id, tomorrow,
+      );
+      if (!recorded) continue;
+      const buddy = await get<{ name: string }>("SELECT name FROM users WHERE id = $1", user.buddy_id);
       await sendPush(user.id, {
         title: "⏰ One hour left to plan tomorrow",
         body: buddy ? `${buddy.name} is counting on you. Your plan locks at 10 PM.` : "Your plan locks at 10 PM.",

@@ -8,7 +8,7 @@ import { toMe, type UserRow } from "../../utils/users.ts";
 export default defineHandler(async (event) => {
   const user = await requireUser(event);
   const { code } = await body<{ code: string }>(event);
-  const buddy = await get<UserRow>("SELECT * FROM users WHERE invite_code = ?", str(code).toUpperCase());
+  const buddy = await get<UserRow>("SELECT * FROM users WHERE invite_code = $1", str(code).toUpperCase());
   if (!buddy) fail(404, "No one found with that code. Double-check it with your buddy.");
   await pairUsers(user, buddy!);
   return toMe(user);

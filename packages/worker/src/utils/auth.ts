@@ -48,8 +48,8 @@ export async function startSession(event: H3Event, userId: string) {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   await run(
-    "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-    sha256(token), userId, now, now + SESSION_TTL,
+    "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+    sha256(token), userId, new Date(now), new Date(now + SESSION_TTL),
   );
   setCookie(event, COOKIE, token, {
     httpOnly: true,
@@ -63,7 +63,7 @@ export async function startSession(event: H3Event, userId: string) {
 
 export async function endSession(event: H3Event) {
   const token = sessionToken(event);
-  if (token) await run("DELETE FROM sessions WHERE token_hash = ?", sha256(token));
+  if (token) await run("DELETE FROM sessions WHERE token_hash = $1", sha256(token));
   deleteCookie(event, COOKIE, { path: "/" });
 }
 
@@ -74,8 +74,8 @@ export async function currentUser(event: H3Event): Promise<UserRow | undefined> 
   if (!token) return;
   const user = await get<UserRow>(
     `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = ? AND s.expires_at > ?`,
-    sha256(token), Date.now(),
+     WHERE s.token_hash = $1 AND s.expires_at > $2`,
+    sha256(token), new Date(),
   );
   if (user) event.context.user = user;
   return user;
