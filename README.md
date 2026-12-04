@@ -4,6 +4,8 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 
 - **Pairs only.** Signing up requires adding a buddy, via invite link, QR code or 6-character code. Opening an invite link pairs you automatically.
 - **Plan by 10 PM.** Tasks for a day must be planned by 10 PM the evening before, in each person's own time zone. After that the plan is locked: planned tasks can't be removed, but they can be finished. You can still add *extras*, which don't count toward the streak. If you join after a deadline, you can still plan that day.
+- **Repeating tasks.** The ↻ button next to the task field offers Reminders-style presets (every day, weekday, weekend, week, other week, month or year) and a custom rule: every *n* days, weeks, months or years, on chosen weekdays, on days of the month or "the last Friday", with an optional end date. Each occurrence lands on its day's plan by itself and counts toward the streak when the repeat was set before that day's plan locked. Removing one skips it once. Change or stop a repeat from a task's menu or from the *Repeating* list on the Plan page.
+- **Carry-over.** At midnight, unfinished tasks move on to the new day, ahead of its plan, marked *From Mon*. The original stays unfinished on its own day, so history and streaks stay honest. Carried-over tasks count toward the new day's streak, but they can be removed (or renamed) any time, even after the lock. Nothing is duplicated: a task already on the new day's list, by title or as the next occurrence of the same repeat, isn't copied again.
 - **Live progress.** You see your buddy's tasks, what they're working on right now (with a timer) and whether they're online. When one of you starts or finishes a task, the other gets a push notification and an in-app toast, with a one-tap emoji cheer.
 - **Streaks.** A day counts when at least one task was planned and every planned task got done. There are personal streaks, a duo streak (days you *both* nailed it), and a calendar heatmap for each person.
 - **Focus room.** A side-by-side stopwatch view of you and your buddy, with Screen Wake Lock and full screen.
@@ -92,5 +94,7 @@ The `Dockerfile` builds the app and runs the Nitro server on Deno as a non-root 
 - Run a **single replica**. SQLite, the in-process SSE bus and the scheduled reminders all assume one instance.
 
 In Dokploy: create an Application, set *Build Type* to **Dockerfile**, add a volume mount at `/app/.data`, then add a domain with HTTPS pointing to container port `3000`.
+
+Repeats and carry-over are applied lazily, once per person per local day, by the first request that needs that person's days (their own, their buddy's, the widget's or the reminder task's). `users.synced_on` records the day that last happened.
 
 The `reminders:plan` task runs every 5 minutes. It sends a push at 9 PM, local time, to anyone who hasn't planned tomorrow yet. In dev you can trigger it manually at `/_nitro/tasks/reminders:plan`.

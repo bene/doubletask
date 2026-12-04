@@ -2,6 +2,7 @@ import { addDays, PLAN_DEADLINE_HOUR, todayIn, zonedParts } from "@doubletask/sh
 import { defineTask } from "nitro/task";
 import { all, get, run } from "../../utils/db.ts";
 import { sendPush } from "../../utils/push.ts";
+import { syncDays } from "../../utils/sync.ts";
 import type { UserRow } from "../../utils/users.ts";
 
 /** One hour before the planning deadline, nudge anyone who hasn't planned tomorrow yet. */
@@ -16,6 +17,8 @@ export default defineTask({
     let sent = 0;
     for (const user of users) {
       if (zonedParts(now, user.timezone).hour !== PLAN_DEADLINE_HOUR - 1) continue;
+      // Repeating tasks may already have planned tomorrow.
+      await syncDays(user, now);
       const tomorrow = addDays(todayIn(user.timezone, now), 1);
       const planned = await get<{ n: number }>(
         "SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND date = ? AND late = 0",

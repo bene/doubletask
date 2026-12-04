@@ -67,7 +67,7 @@ registerRoute(
   ({ url, request }) =>
     url.origin === self.location.origin &&
     request.method === "GET" &&
-    /^\/api\/(overview|me|history|day|activity)/.test(url.pathname),
+    /^\/api\/(overview|me|history|day|activity|series)/.test(url.pathname),
   new NetworkFirst({
     cacheName: API_CACHE,
     networkTimeoutSeconds: 5,

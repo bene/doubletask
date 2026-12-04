@@ -1,19 +1,6 @@
-import {
-  addDays,
-  computeDuoStreak,
-  computeStreak,
-  lockAtFor,
-  todayIn,
-  type DayBoard,
-  type DayStat,
-  type Overview,
-  type PersonOverview,
-  type Task,
-  type TaskStatus,
-} from "@doubletask/shared";
-import { isOnline } from "./bus.ts";
+import { lockAtFor, todayIn, type DayBoard, type DayStat, type Repeat, type Task, type TaskStatus } from "@doubletask/shared";
 import { all, get } from "./db.ts";
-import { toPublicUser, type UserRow } from "./users.ts";
+import type { UserRow } from "./users.ts";
 
 export interface TaskRow {
   id: string;
@@ -23,10 +10,15 @@ export interface TaskRow {
   status: TaskStatus;
   position: number;
   late: number;
+  series_id: string | null;
+  carried_from: string | null;
+  carried_to: string | null;
   started_at: number | null;
   completed_at: number | null;
   created_at: number;
   updated_at: number;
+  /** Joined from task_series (see TASK_SELECT). */
+  series_rule?: string | null;
 }
 
 export const toTask = (t: TaskRow): Task => ({
@@ -36,6 +28,10 @@ export const toTask = (t: TaskRow): Task => ({
   status: t.status,
   position: t.position,
   late: !!t.late,
+  seriesId: t.series_id,
+  repeat: t.series_rule ? (JSON.parse(t.series_rule) as Repeat) : null,
+  carriedFrom: t.carried_from,
+  carriedTo: t.carried_to,
   startedAt: t.started_at,
   completedAt: t.completed_at,
   createdAt: t.created_at,
@@ -54,10 +50,20 @@ export function canPlan(user: UserRow, date: string, now = Date.now()) {
   return now < lockAt || graceFrom >= lockAt;
 }
 
-export const getTask = (id: string) => get<TaskRow>("SELECT * FROM tasks WHERE id = ?", id);
+/**
+ * Renaming or removing a task is allowed while its day can still be planned.
+ * Extras never counted, and carried-over tasks landed after the plan locked,
+ * so those two can always be changed.
+ */
+export const canChange = (user: UserRow, t: TaskRow, now = Date.now()) => !!t.late || !!t.carried_from || canPlan(user, t.date, now);
+
+/** Tasks with the rule of the repeating task they come from. */
+const TASK_SELECT = "SELECT t.*, s.rule AS series_rule FROM tasks t LEFT JOIN task_series s ON s.id = t.series_id";
+
+export const getTask = (id: string) => get<TaskRow>(`${TASK_SELECT} WHERE t.id = ?`, id);
 
 export const tasksFor = (userId: string, date: string) =>
-  all<TaskRow>("SELECT * FROM tasks WHERE user_id = ? AND date = ? ORDER BY position, created_at", userId, date);
+  all<TaskRow>(`${TASK_SELECT} WHERE t.user_id = ? AND t.date = ? ORDER BY t.position, t.created_at`, userId, date);
 
 export async function dayBoard(user: UserRow, date: string, now = Date.now()): Promise<DayBoard> {
   return {
@@ -76,29 +82,3 @@ export const dayStats = (userId: string) =>
      FROM tasks WHERE user_id = ? GROUP BY date ORDER BY date`,
     userId,
   );
-
-export async function personOverview(user: UserRow, now = Date.now()): Promise<PersonOverview & { stats: DayStat[] }> {
-  const today = todayIn(user.timezone, now);
-  const stats = await dayStats(user.id);
-  return {
-    user: toPublicUser(user),
-    today: await dayBoard(user, today, now),
-    tomorrow: await dayBoard(user, addDays(today, 1), now),
-    streak: computeStreak(stats, today),
-    online: isOnline(user.id),
-    stats,
-  };
-}
-
-export async function buildOverview(me: UserRow, buddy: UserRow | undefined): Promise<Overview> {
-  const now = Date.now();
-  const { stats: myStats, ...mine } = await personOverview(me, now);
-  let theirs: PersonOverview | null = null;
-  let duoStreak = 0;
-  if (buddy) {
-    const { stats: buddyStats, ...rest } = await personOverview(buddy, now);
-    theirs = rest;
-    duoStreak = computeDuoStreak(myStats, mine.today.date, buddyStats, rest.today.date);
-  }
-  return { me: mine, buddy: theirs, duoStreak, serverTime: now };
-}

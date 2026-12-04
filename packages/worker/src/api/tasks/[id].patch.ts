@@ -1,11 +1,12 @@
-import { computeStreak, LIMITS, todayIn, type TaskStatus } from "@doubletask/shared";
+import { computeStreak, LIMITS, normalizeRepeat, todayIn, type Repeat, type TaskStatus } from "@doubletask/shared";
 import { defineHandler, getRouterParam } from "nitro/h3";
 import { requireUser } from "../../utils/auth.ts";
 import { publish } from "../../utils/bus.ts";
 import { run } from "../../utils/db.ts";
 import { body, fail, str } from "../../utils/http.ts";
 import { notify } from "../../utils/notify.ts";
-import { canPlan, dayStats, getTask, tasksFor, toTask } from "../../utils/tasks.ts";
+import { changeSeries, createSeries, fillSeries, getSeries, renameSeries } from "../../utils/series.ts";
+import { canChange, dayStats, getTask, tasksFor, toTask } from "../../utils/tasks.ts";
 
 const STATUSES: TaskStatus[] = ["todo", "doing", "done"];
 
@@ -14,15 +15,33 @@ export default defineHandler(async (event) => {
   const task = await getTask(getRouterParam(event, "id") ?? "");
   if (!task || task.user_id !== user.id) fail(404, "Task not found.");
   const t = task!;
-  const input = await body<{ title: string; status: TaskStatus }>(event);
+  const input = await body<{ title: string; status: TaskStatus; repeat: Repeat | null }>(event);
   const now = Date.now();
   const today = todayIn(user.timezone, now);
 
+  const prevTitle = t.title;
   if (input.title !== undefined) {
     const title = str(input.title).slice(0, LIMITS.titleMax);
     if (!title) fail(400, "Give your task a name.");
-    if (!t.late && !canPlan(user, t.date, now)) fail(403, "This plan is locked — tasks can't be renamed anymore.");
+    if (!canChange(user, t, now)) fail(403, "This plan is locked — tasks can't be renamed anymore.");
     t.title = title;
+  }
+
+  // Make it repeat, change how, or stop (null). Repeats are anchored on this task's day.
+  if (input.repeat !== undefined) {
+    if (t.date < today) fail(403, "That day is over.");
+    const rule = input.repeat === null ? null : normalizeRepeat(input.repeat);
+    if (input.repeat !== null && !rule) fail(400, "That repeat doesn't look right.");
+    const series = t.series_id ? await getSeries(t.series_id) : undefined;
+    if (series) {
+      await changeSeries(user, series, rule, { anchor: t.date, keepTaskId: t.id }, now);
+      if (!rule) t.series_id = null;
+    } else if (rule) {
+      const created = await createSeries(user, { title: t.title, rule, start: t.date }, now);
+      t.series_id = created.id;
+      await run("UPDATE tasks SET series_id = ? WHERE id = ?", created.id, t.id);
+      await fillSeries(user, created, now);
+    }
   }
 
   const prevStatus = t.status;
@@ -47,6 +66,11 @@ export default defineHandler(async (event) => {
     "UPDATE tasks SET title = ?, status = ?, started_at = ?, completed_at = ?, updated_at = ? WHERE id = ?",
     t.title, t.status, t.started_at, t.completed_at, now, t.id,
   );
+  // A repeating task is one task that keeps coming back: renaming it renames the upcoming ones too.
+  if (t.title !== prevTitle && t.series_id) {
+    const series = await getSeries(t.series_id);
+    if (series) await renameSeries(user, series, t.title, now);
+  }
   publish([user.id, user.buddy_id], { type: "tasks", userId: user.id });
 
   if (t.status !== prevStatus && user.buddy_id) {
@@ -73,5 +97,5 @@ export default defineHandler(async (event) => {
     }
   }
 
-  return toTask(t);
+  return toTask((await getTask(t.id))!);
 });

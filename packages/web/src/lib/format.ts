@@ -11,6 +11,23 @@ export function formatDate(date: string, options: Intl.DateTimeFormatOptions) {
 export const formatLongDate = (date: string) => formatDate(date, { weekday: "long", month: "long", day: "numeric" });
 export const formatShortDate = (date: string) => formatDate(date, { weekday: "short", month: "short", day: "numeric" });
 
+/** Another day, seen from `from`: "yesterday", "Mon", "Nov 28". */
+export function formatDayFrom(date: string, from: string) {
+  const days = Math.round((Date.parse(`${from}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+  if (days === 1) return "yesterday";
+  if (days === -1) return "tomorrow";
+  if (Math.abs(days) < 7) return formatDate(date, { weekday: "short" });
+  return formatDate(date, { month: "short", day: "numeric" });
+}
+
+/** Today and tomorrow by name, other days as "Mon, Dec 7". */
+export function formatUpcoming(date: string, today: string) {
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return formatShortDate(date);
+}
+
 export function formatTime(ts: number, timeZone?: string) {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone }).format(ts);
 }

@@ -1,7 +1,7 @@
 import { addDays, computeDuoStreak, type WidgetData, type WidgetPerson } from "@doubletask/shared";
 import { defineHandler } from "nitro";
 import { requireUser } from "../utils/auth.ts";
-import { personOverview } from "../utils/tasks.ts";
+import { personOverview } from "../utils/overview.ts";
 import { getBuddy } from "../utils/users.ts";
 
 /** Enough weeks for the largest heatmap widget. */

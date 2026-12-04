@@ -15,6 +15,8 @@ export interface UserRow {
   notify_finish: number;
   notify_cheer: number;
   notify_reminder: number;
+  /** The local date the user's days were last brought up to date for (see syncDays). */
+  synced_on: string | null;
   created_at: number;
 }
 

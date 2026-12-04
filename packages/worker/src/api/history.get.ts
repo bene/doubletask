@@ -1,11 +1,13 @@
 import { addDays, computeStreak, isPerfect, todayIn, type History } from "@doubletask/shared";
 import { defineHandler } from "nitro";
 import { resolveWho } from "../utils/people.ts";
+import { syncDays } from "../utils/sync.ts";
 import { dayStats } from "../utils/tasks.ts";
 import { toPublicUser } from "../utils/users.ts";
 
 export default defineHandler(async (event): Promise<History> => {
   const { target } = await resolveWho(event);
+  await syncDays(target);
   const today = todayIn(target.timezone);
   const stats = await dayStats(target.id);
   const from = addDays(today, -371);

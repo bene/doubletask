@@ -63,6 +63,7 @@ export function useLiveUpdates(enabled: boolean) {
             void qc.invalidateQueries({ queryKey: overviewQuery.queryKey });
             void qc.invalidateQueries({ queryKey: ["history"] });
             void qc.invalidateQueries({ queryKey: ["day"] });
+            void qc.invalidateQueries({ queryKey: ["series"] });
             break;
           case "activity":
             qc.setQueryData<Activity[]>(activityQuery.queryKey, (list) => [event.activity, ...(list ?? [])]);

@@ -1,11 +1,12 @@
-import type { Task } from "@doubletask/shared";
+import { addDays, describeRepeat, type Task } from "@doubletask/shared";
 import { Button, Chip, Dropdown, Input, Label, Tooltip } from "@heroui/react";
-import { ArrowDown, ArrowUp, Check, Lock, MoreHorizontal, Pause, Pencil, Play, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Lock, MoreHorizontal, Pause, Pencil, Play, Repeat as RepeatIcon, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { formatDuration, formatTime } from "../lib/format";
+import { formatDayFrom, formatDuration, formatLongDate, formatTime } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { useDeleteTask, useUpdateTask } from "../lib/queries";
 import { InfoTip } from "./InfoTip";
+import { RepeatDialog } from "./RepeatDialog";
 
 /** Live "in progress for 12m" / "done at 11:42" line under a task title. */
 export function TaskMeta({ task, accent }: { task: Task; accent: "text-accent" | "text-buddy" }) {
@@ -28,10 +29,30 @@ export function TaskMeta({ task, accent }: { task: Task; accent: "text-accent" |
       </span>
     );
   }
-  if (!meta && !task.late) return null;
+  if (!meta && !task.late && !task.repeat && !task.carriedFrom && !task.carriedTo) return null;
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
       {meta}
+      {task.carriedFrom && (
+        <InfoTip
+          delay={200}
+          tip={`Not finished on ${formatLongDate(task.carriedFrom)}, so it moved on. It counts toward the streak, but it can be removed any time.`}
+        >
+          <Chip size="sm" variant="soft" className="h-5 text-[11px]">
+            From {formatDayFrom(task.carriedFrom, task.date)}
+          </Chip>
+        </InfoTip>
+      )}
+      {task.carriedTo && task.status !== "done" && (
+        <span>Moved on to {task.carriedTo === addDays(task.date, 1) ? "the next day" : formatDayFrom(task.carriedTo, task.date)}</span>
+      )}
+      {task.repeat && (
+        // Occurrences always land on a day the rule allows, so it anchors the description.
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <RepeatIcon className="size-3 shrink-0" aria-label="Repeats" />
+          {describeRepeat(task.repeat, task.carriedFrom ?? task.date)}
+        </span>
+      )}
       {task.late && (
         <InfoTip delay={200} tip="Added after the 10 PM deadline — doesn't count toward the streak.">
           <Chip size="sm" variant="soft" color="warning" className="h-5 text-[11px]">
@@ -81,7 +102,7 @@ export function TaskItem({
 }: {
   task: Task;
   mode: "today" | "plan";
-  /** Whether the task may be renamed / removed (plan not locked, or an extra). */
+  /** Whether the task may be renamed / removed (plan not locked, an extra, or carried over). */
   canEdit: boolean;
   dragHandle?: ReactNode;
   /** Keyboard-accessible reordering; `null` direction entries are hidden. */
@@ -91,6 +112,7 @@ export function TaskItem({
   const update = useUpdateTask();
   const remove = useDeleteTask();
   const [editing, setEditing] = useState(false);
+  const [pickingRepeat, setPickingRepeat] = useState(false);
   const [draft, setDraft] = useState(task.title);
   const done = task.status === "done";
   const doing = task.status === "doing";
@@ -180,6 +202,7 @@ export function TaskItem({
             disabledKeys={canEdit ? [] : ["rename", "delete"]}
             onAction={(key) => {
               if (key === "rename") setEditing(true);
+              if (key === "repeat") setPickingRepeat(true);
               if (key === "delete") remove.mutate(task);
               if (key === "done") update.mutate({ id: task.id, status: done ? "todo" : "done" });
               if (key === "up") onMove?.up?.();
@@ -208,6 +231,10 @@ export function TaskItem({
               <Pencil className="size-4" />
               <Label>Rename</Label>
             </Dropdown.Item>
+            <Dropdown.Item id="repeat" textValue={task.repeat ? "Change repeat" : "Repeat"}>
+              <RepeatIcon className="size-4" />
+              <Label>{task.repeat ? "Change repeat…" : "Repeat…"}</Label>
+            </Dropdown.Item>
             <Dropdown.Item id="delete" textValue="Remove" variant="danger">
               <Trash2 className="size-4" />
               <Label>Remove</Label>
@@ -221,6 +248,14 @@ export function TaskItem({
           )}
         </Dropdown.Popover>
       </Dropdown>
+      <RepeatDialog
+        isOpen={pickingRepeat}
+        onOpenChange={setPickingRepeat}
+        anchor={task.date}
+        value={task.repeat}
+        title={task.title}
+        onSave={(repeat) => update.mutate({ id: task.id, repeat })}
+      />
     </li>
   );
 }
