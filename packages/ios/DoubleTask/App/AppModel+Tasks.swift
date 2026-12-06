@@ -7,69 +7,25 @@ enum RepeatChange {
 }
 
 extension AppModel {
-    // MARK: - Optimistic helpers
-
-    /// Applies `change` to my today and tomorrow boards.
-    private func patchMyBoards(_ change: (inout DayBoard) -> Void) {
-        guard var next = overview else { return }
-        change(&next.me.today)
-        change(&next.me.tomorrow)
-        overview = next
-    }
-
-    private func revert(to previous: Overview?, after error: Error) {
-        if let previous { overview = previous }
-        toasts.error(error)
-    }
-
-    private func refreshAfterWrite() {
-        Task {
-            await loadOverview()
-            await loadHistory(.me)
-        }
-    }
-
     // MARK: - Tasks
+    //
+    // Each change shows right away and goes to the server through the outbox (AppModel+Sync.swift), which
+    // keeps it while offline and takes it back off the boards if the server refuses it.
 
     /// Adds a task. With `repeat`, it becomes a repeating task starting that day. `seriesId` puts back a
     /// removed occurrence of a repeating task (undo).
     func addTask(date: String, title: String, repeat rule: Repeat? = nil, seriesId: String? = nil) {
         let title = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Limits.titleMax))
         guard !title.isEmpty else { return }
-        let id = UUID().uuidString.lowercased()
-        let previous = overview
 
         if let rule, !rule.occurs(on: date, start: date) {
             // The rule skips the day it was added for, so it starts on its next day instead.
             let next = rule.nextOccurrence(start: date, from: date)
             let summary = RepeatCopy.describe(rule, start: date).replacingOccurrences(of: "Every", with: "every", options: .anchored)
             toasts.show("“\(title)” repeats \(summary)", message: next.map { "It starts \(Format.shortDate($0))." }, symbol: "repeat")
-        } else {
-            patchMyBoards { board in
-                guard board.date == date else { return }
-                board.tasks.append(TaskItem(
-                    id: id, date: date, title: title, status: .todo,
-                    position: (board.tasks.map(\.position).max() ?? 0) + 1,
-                    late: !board.editable, seriesId: seriesId, repeat: rule,
-                    carriedFrom: nil, carriedTo: nil, startedAt: nil, completedAt: nil,
-                    createdAt: Date.now.timeIntervalSince1970 * 1000
-                ))
-            }
         }
         Haptics.tap()
-
-        var body: [String: Any] = ["id": id, "date": date, "title": title]
-        if let rule { body["repeat"] = rule.json }
-        if let seriesId { body["seriesId"] = seriesId }
-        Task {
-            do {
-                let _: Ignored = try await api.post("/tasks", body)
-                if rule != nil { await loadSeries() }
-            } catch {
-                revert(to: previous, after: error)
-            }
-            await loadOverview()
-        }
+        commit(.add(id: UUID().uuidString.lowercased(), date: date, title: title, rule: rule, seriesId: seriesId, at: Date.now.ms))
     }
 
     func setStatus(_ task: TaskItem, _ status: TaskStatus) {
@@ -95,40 +51,14 @@ extension AppModel {
     }
 
     func updateTask(_ task: TaskItem, status: TaskStatus? = nil, title: String? = nil, repeat change: RepeatChange = .keep) {
-        let previous = overview
-        let wasPerfect = previous?.me.today.tasks.isPerfect ?? false
-        let now = Date.now.timeIntervalSince1970 * 1000
-
-        withAnimation(.snappy) {
-            patchMyBoards { board in
-                guard board.tasks.contains(where: { $0.id == task.id }) else { return }
-                board.tasks = board.tasks.map { t in
-                    guard t.id == task.id else {
-                        // Starting a task pauses whatever else was in progress (as the server does).
-                        var other = t
-                        if status == .doing && t.status == .doing { other.status = .todo }
-                        return other
-                    }
-                    var next = t
-                    if let title { next.title = title }
-                    if case let .set(rule) = change {
-                        next.repeat = rule
-                        if rule == nil { next.seriesId = nil }
-                    }
-                    if let status, status != t.status {
-                        next.status = status
-                        if status == .doing { next.startedAt = next.startedAt ?? now }
-                        if status == .done {
-                            next.startedAt = next.startedAt ?? now
-                            next.completedAt = now
-                        } else {
-                            next.completedAt = nil
-                        }
-                    }
-                    return next
-                }
-            }
+        let wasPerfect = overview?.me.today.tasks.isPerfect ?? false
+        var setsRepeat = false
+        var rule: Repeat?
+        if case let .set(next) = change {
+            setsRepeat = true
+            rule = next
         }
+        commit(.update(id: task.id, status: status, title: title, setsRepeat: setsRepeat, rule: rule, at: Date.now.ms), animation: .snappy)
 
         if status == .done {
             if !wasPerfect, let after = overview, after.me.today.tasks.isPerfect {
@@ -146,65 +76,30 @@ extension AppModel {
         } else if status != nil {
             Haptics.tap()
         }
-        if let overview { system.overviewChanged(overview) }
-
-        var body: [String: Any] = [:]
-        if let status { body["status"] = status.rawValue }
-        if let title { body["title"] = title }
-        if case let .set(rule) = change { body["repeat"] = rule.map { $0.json as Any } ?? NSNull() }
-        Task {
-            do {
-                let _: Ignored = try await api.patch("/tasks/\(task.id)", body)
-            } catch {
-                revert(to: previous, after: error)
-            }
-            refreshAfterWrite()
-            if case .set = change { await loadSeries() } else if title != nil { await loadSeries() }
-        }
     }
 
     func delete(_ task: TaskItem) {
-        let previous = overview
-        withAnimation(.snappy) {
-            patchMyBoards { board in board.tasks.removeAll { $0.id == task.id } }
-        }
         Haptics.tap()
-        Task {
-            do {
-                try await api.delete("/tasks/\(task.id)")
-                var toast = ToastCenter.Toast(
-                    icon: .symbol("trash"), title: "Removed “\(task.title)”",
-                    message: task.seriesId != nil ? "Just this once — it still repeats." : nil, duration: .seconds(5)
-                )
-                toast.action = .init(label: "Undo") {
-                    self.addTask(date: task.date, title: task.title, seriesId: task.seriesId)
-                    self.toasts.dismiss()
-                }
-                toasts.show(toast)
-            } catch {
-                revert(to: previous, after: error)
+        commit(.delete(id: task.id), animation: .snappy) { [weak self] result in
+            guard let self else { return }
+            let message: String?
+            switch result {
+            case .refused: return
+            case .queued: message = "It syncs when you're back online."
+            case .sent: message = task.seriesId != nil ? "Just this once — it still repeats." : nil
             }
-            await loadOverview()
+            var toast = ToastCenter.Toast(icon: .symbol("trash"), title: "Removed “\(task.title)”", message: message, duration: .seconds(5))
+            toast.action = .init(label: "Undo") {
+                self.addTask(date: task.date, title: task.title, seriesId: task.seriesId)
+                self.toasts.dismiss()
+            }
+            toasts.show(toast)
         }
     }
 
     /// Reorders a day's tasks; `ids` is the full new order.
     func reorder(date: String, ids: [String]) {
-        let previous = overview
-        patchMyBoards { board in
-            guard board.date == date else { return }
-            board.tasks = board.tasks
-                .map { t in var t = t; t.position = (ids.firstIndex(of: t.id) ?? ids.count) + 1; return t }
-                .sorted { ($0.position, $0.createdAt) < ($1.position, $1.createdAt) }
-        }
-        Task {
-            do {
-                let _: Ignored = try await api.post("/tasks/reorder", ["ids": ids])
-            } catch {
-                revert(to: previous, after: error)
-            }
-            await loadOverview()
-        }
+        commit(.reorder(date: date, ids: ids))
     }
 
     // MARK: - Repeating tasks

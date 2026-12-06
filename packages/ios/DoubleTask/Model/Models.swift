@@ -183,17 +183,7 @@ nonisolated enum ServerEvent: Decodable, Sendable {
     }
 }
 
-nonisolated enum Limits {
-    static let titleMax = 140
-    static let tasksPerDay = 25
-    static let nameMax = 40
-    static let passwordMin = 8
-}
-
 nonisolated let cheerEmojis = ["👏", "🔥", "💪", "🎉", "☕️", "🫶"]
-
-/// Hour (local time) the plan for the following day locks.
-nonisolated let planDeadlineHour = 22
 
 extension Array where Element == TaskItem {
     /// Planned tasks only: extras don't count toward the streak.

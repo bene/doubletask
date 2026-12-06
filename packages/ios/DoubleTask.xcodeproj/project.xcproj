@@ -13,7 +13,8 @@
   "files": [
     { "kind": "folder", "path": "DoubleTask", "target-membership": [ "DoubleTask" ] },
     { "kind": "folder", "path": "DoubleTaskWidget", "target-membership": [ "DoubleTaskWidget" ] },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "DoubleTask", "DoubleTaskWidget" ] },
+    { "kind": "folder", "path": "DoubleTaskShare", "target-membership": [ "DoubleTaskShare" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "DoubleTask", "DoubleTaskShare", "DoubleTaskWidget" ] },
     {
       "kind": "group",
       "path": "Config",
@@ -22,6 +23,8 @@
         { "path": "DoubleTask.entitlements" },
         { "path": "DoubleTaskWidget-Info.plist" },
         { "path": "DoubleTaskWidget.entitlements" },
+        { "path": "DoubleTaskShare-Info.plist" },
+        { "path": "DoubleTaskShare.entitlements" },
       ],
     }, {
       "kind": "group",
@@ -29,6 +32,7 @@
       "children": [
         { "path": "<PRODUCTS>/DoubleTask.app", "id": "B778263E30C5701100646AD6", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/DoubleTaskWidget.appex", "id": "5651CD2F377637F3267C81ED", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "DoubleTask/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/DoubleTaskShare.appex", "id": "8F7BA87471828ACF077BAC96", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "DoubleTask/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -40,6 +44,7 @@
       "product-type": "application",
       "dependencies": [
         "DoubleTaskWidget",
+        "DoubleTaskShare",
       ],
       "build-phases": [
         "compile-sources",
@@ -114,6 +119,41 @@
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SKIP_INSTALL": "YES",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+      },
+    }, {
+      "name": "DoubleTaskShare",
+      "id": "6D3DB934221D7894AAACC615",
+      "product": "Products/DoubleTaskShare.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "Config/DoubleTaskShare.entitlements",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "2",
+        "DEVELOPMENT_TEAM": "6X285H7J7E",
+        "ENABLE_PREVIEWS": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Config/DoubleTaskShare-Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "DoubleTask",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "MARKETING_VERSION": "2.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "app.doubletask.share",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",

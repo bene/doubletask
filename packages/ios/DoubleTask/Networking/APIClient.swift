@@ -59,6 +59,11 @@ final class APIClient {
         let _: Ignored = try await send("DELETE", path)
     }
 
+    /// A write whose answer doesn't matter.
+    func write(_ method: String, _ path: String, body: [String: Any]?) async throws {
+        let _: Ignored = try await send(method, path, body: body)
+    }
+
     /// Sends a request to `/api{path}` and decodes the answer. A new session token, if the server issued one, is
     /// handed to `onToken`.
     func send<T: Decodable>(_ method: String, _ path: String, body: [String: Any]? = nil, onToken: ((String) -> Void)? = nil) async throws -> T {
@@ -102,7 +107,7 @@ final class APIClient {
     }
 }
 
-extension Repeat {
+nonisolated extension Repeat {
     /// The rule as a JSON object for request bodies.
     var json: [String: Any] {
         guard let data = try? JSONEncoder().encode(self),

@@ -32,7 +32,7 @@ Nobody else sees your tasks. There are no public profiles, feeds or search.
 
 ## On your device
 
-The iPhone and iPad app keeps your session token in the iOS keychain, and a copy of your latest day so it can open without a connection and fill the widgets. Signing out removes both.
+The iPhone and iPad app keeps your session token in the iOS keychain, and a copy of your latest day so it can open without a connection and fill the widgets. Changes you make without a connection, including tasks added from the share sheet, wait on the device until they reach our server. Signing out removes all of it.
 
 ## How long we keep it
 

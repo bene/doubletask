@@ -34,6 +34,10 @@ struct PlanView: View {
     @ViewBuilder private func content(_ overview: Overview) -> some View {
         let board = overview.me.tomorrow
         List {
+            if model.showsSyncBanner {
+                Section { SyncBanner() }
+                    .bareRow()
+            }
             if let draft = model.planDraft {
                 Section {
                     Banner(systemImage: "square.and.arrow.down", title: "Shared to DoubleTask", message: "Edit it if you like, then press Return to add it to your plan.") {

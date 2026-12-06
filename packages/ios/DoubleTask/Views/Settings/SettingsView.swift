@@ -335,7 +335,7 @@ private struct AppSection: View {
         } header: {
             Text("App")
         } footer: {
-            Text("Add DoubleTask widgets from your Home Screen or Lock Screen: touch and hold an empty spot, then tap Edit. While you work on a task, its timer shows on your Lock Screen and in the Dynamic Island.")
+            Text("Add DoubleTask widgets from your Home Screen or Lock Screen: touch and hold an empty spot, then tap Edit. While you work on a task, its timer shows on your Lock Screen and in the Dynamic Island. To add a task from another app, share a link or some text to DoubleTask.")
         }
     }
 }
@@ -384,7 +384,11 @@ private struct AccountSection: View {
                     }
                 }
             } message: {
-                Text("You'll stop getting notifications on this iPhone until you sign in again.")
+                if model.outbox.isEmpty {
+                    Text("You'll stop getting notifications on this iPhone until you sign in again.")
+                } else {
+                    Text("\(Format.plural(model.outbox.count, "change")) you made offline haven't synced yet and will be lost. You'll also stop getting notifications on this iPhone until you sign in again.")
+                }
             }
         } footer: {
             Text("Made for two. Plan tomorrow together, then get it done side by side.")

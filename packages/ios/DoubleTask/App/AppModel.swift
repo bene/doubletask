@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 import UIKit
 
@@ -30,7 +31,27 @@ enum AppTab: Hashable {
     var histories: [Who: History] = [:]
     /// Bumped whenever days change, so open day details reload.
     private(set) var daysVersion = 0
-    private(set) var isOffline = false
+    /// The server couldn't be reached on the last try, or the device has no connection.
+    var isOffline = false
+
+    // MARK: Sync (AppModel+Sync.swift)
+
+    /// My task changes the server doesn't have yet.
+    let outbox: Outbox
+    /// Changes had to wait: for the connection, or for the server to get over an error.
+    var hasUnsyncedChanges = false
+    /// The last overview from the server, before my changes are laid on top.
+    @ObservationIgnored var serverOverview: Overview?
+    /// Changes the server has taken, until an overview it put together afterwards arrives.
+    @ObservationIgnored var confirming: [(change: TaskChange, generation: Int)] = []
+    /// Counts changes the server has taken, to tell which ones an overview already has.
+    @ObservationIgnored var writeGeneration = 0
+    @ObservationIgnored var isFlushing = false
+    @ObservationIgnored var writeCallbacks: [UUID: (WriteResult) -> Void] = [:]
+    @ObservationIgnored let pathMonitor = NWPathMonitor()
+    @ObservationIgnored var pathIsOnline: Bool?
+    /// The app is in the foreground.
+    @ObservationIgnored var isActive = false
 
     var unreadActivity: Int { activity.filter { !$0.read }.count }
 
@@ -64,8 +85,10 @@ enum AppTab: Hashable {
         // For screenshots and UI checks: `SIMCTL_CHILD_DOUBLETASK_TOKEN=… xcrun simctl launch booted app.doubletask`.
         // `-` signs out.
         if let token = ProcessInfo.processInfo.environment["DOUBLETASK_TOKEN"], !token.isEmpty {
-            // The cache belongs to whoever was signed in before.
+            // The cache belongs to whoever was signed in before, and so do changes that haven't synced.
             Cache.clear()
+            Outbox.clearStored()
+            SharedInbox.clear()
             if token == "-" {
                 SessionStore.clear()
             } else {
@@ -74,9 +97,12 @@ enum AppTab: Hashable {
         }
         #endif
         api = APIClient(baseURL: SessionStore.apiUrl ?? Self.defaultServerURL, token: SessionStore.token)
+        outbox = Outbox()
+        hasUnsyncedChanges = !outbox.isEmpty
         api.onUnauthorized = { [weak self] in self?.sessionEnded() }
         live.onEvent = { [weak self] event in self?.handle(event) }
         system.model = self
+        watchConnectivity()
     }
 
     // MARK: - Launch & refresh
@@ -87,24 +113,28 @@ enum AppTab: Hashable {
         // Show what we had last time right away, then catch up.
         if let cachedMe: Me = Cache.read("me"), let cachedOverview: Overview = Cache.read("overview") {
             me = cachedMe
-            overview = cachedOverview
+            serverOverview = cachedOverview
+            overview = overlaid(cachedOverview)
             updatePhase()
         }
         do {
             try await loadMe()
             didSignIn()
         } catch let error as APIError where error.isOffline && me != nil {
+            // Offline, but signed in all the same: everything picks up once the connection is back.
             isOffline = true
-            updatePhase()
+            didSignIn()
         } catch {
             if me == nil { setPhase(.signedOut) }
         }
     }
 
-    /// Everything that comes with a session: live updates, data, push registration.
+    /// Everything that comes with a session: live updates, data, push registration, changes waiting to sync.
     private func didSignIn() {
         updatePhase()
         connectLive()
+        collectSharedTasks()
+        flush()
         Task { await refreshAll() }
         system.sessionStarted()
         refreshLoop?.cancel()
@@ -112,6 +142,7 @@ enum AppTab: Hashable {
         refreshLoop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5 * 60))
+                self?.flush()
                 await self?.loadOverview()
             }
         }
@@ -143,10 +174,16 @@ enum AppTab: Hashable {
 
     func loadOverview() async {
         guard api.token != nil else { return }
+        let generation = writeGeneration
         do {
             let next: Overview = try await api.get("/overview")
-            setOverview(next)
+            // It has every change the server took before it was asked for.
+            confirming.removeAll { $0.generation <= generation }
+            serverOverview = next
+            setOverview(overlaid(next))
+            let wasOffline = isOffline
             isOffline = false
+            if wasOffline { flush() }
         } catch let error as APIError {
             isOffline = error.isOffline
         } catch {}
@@ -212,18 +249,22 @@ enum AppTab: Hashable {
     // MARK: - Scene
 
     func sceneBecameActive() {
+        isActive = true
         guard api.token != nil, phase != .launching else { return }
         connectLive()
+        collectSharedTasks()
+        flush()
         // The live stream doesn't survive suspension: catch up on anything we missed.
         Task { await refreshAll() }
     }
 
     func sceneEnteredBackground() {
+        isActive = false
         live.stop()
         system.reloadWidgets(now: true)
     }
 
-    private func connectLive() {
+    func connectLive() {
         guard let token = api.token else { return }
         live.start(url: api.url("/api/events"), token: token)
     }
@@ -234,6 +275,7 @@ enum AppTab: Hashable {
         switch event {
         case .hello:
             isOffline = false
+            flush()
             Task { await refreshAll() }
         case .tasks:
             daysVersion += 1
@@ -258,11 +300,15 @@ enum AppTab: Hashable {
                 await loadOverview()
             }
         case let .presence(userId, online, lastSeenAt):
-            guard var overview, var buddy = overview.buddy, buddy.user.id == userId else { return }
-            buddy.online = online
-            buddy.lastSeenAt = lastSeenAt
-            overview.buddy = buddy
-            self.overview = overview
+            func update(_ overview: Overview?) -> Overview? {
+                guard var overview, var buddy = overview.buddy, buddy.user.id == userId else { return nil }
+                buddy.online = online
+                buddy.lastSeenAt = lastSeenAt
+                overview.buddy = buddy
+                return overview
+            }
+            if let next = update(serverOverview) { serverOverview = next }
+            if let next = update(overview) { overview = next }
         case .unknown:
             break
         }
@@ -338,8 +384,15 @@ enum AppTab: Hashable {
         api.token = nil
         SessionStore.clear()
         Cache.clear()
+        // Unsynced changes can't go anywhere without the session.
+        outbox.clear()
+        SharedInbox.clear()
+        writeCallbacks = [:]
+        confirming = []
+        hasUnsyncedChanges = false
         system.sessionEnded()
         me = nil
+        serverOverview = nil
         overview = nil
         activity = []
         activityLoaded = false

@@ -98,6 +98,8 @@ FEATURES
 • Notifications when your buddy starts or finishes a task, with a cheer right from the notification
 • Live Activity: your task's timer on the Lock Screen and in the Dynamic Island
 • Home Screen widgets for today's progress and your heatmaps
+• Share a link or some text from any app to turn it into a task
+• Works offline: your changes sync as soon as you're back online
 • Swipe to finish, start or remove a task
 • Light and dark mode, on iPhone and iPad
 
@@ -148,6 +150,8 @@ DoubleTask is now a fully native iPhone and iPad app: faster, smoother and right
 • Swipe to finish, start or remove a task
 • Live Activity: your task's timer on the Lock Screen and in the Dynamic Island
 • Home Screen widgets for today's progress and your heatmaps
+• Share a link or some text from any app to turn it into a task
+• Works offline: your changes sync as soon as you're back online
 • Cheer your buddy right from a notification
 • A focus room for working side by side
 • Light and dark mode, haptics, and a little confetti for perfect days

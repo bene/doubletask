@@ -36,7 +36,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 
 ## iOS app
 
-`packages/ios` is a native SwiftUI app for iOS 26 and later. It talks to the same API as the web client and covers the same ground: sign-up with invites, onboarding, Today, Plan (with repeats and reordering), the focus room, Progress, activity and settings. Not in the app yet: queueing changes made offline, and a share extension (`doubletask://plan?draft=…` is the hook for one).
+`packages/ios` is a native SwiftUI app for iOS 26 and later. It talks to the same API as the web client and covers the same ground: sign-up with invites, onboarding, Today, Plan (with repeats and reordering), the focus room, Progress, activity and settings, including changes made offline. A share extension adds tasks from other apps.
 
 - **Platform patterns.** Swipe right on a task to finish it (or start it), swipe left to remove it or set a repeat; touch and hold for the full menu. Pull to refresh, drag to reorder in *Reorder* mode, and Return in the task field adds the task and keeps the keyboard up for the next one. Sheets, confirmation dialogs, Liquid Glass buttons and a tab bar that shrinks while you scroll.
 - **Design.** The palette from `packages/web/src/styles.css` (violet for you, coral for your buddy, orange for streaks), in light and dark, with Plus Jakarta Sans for titles and numbers and the system font for everything else (`Shared/Theme.swift`). Haptics, confetti on perfect days and pairings, and in-app banners for buddy activity with a one-tap cheer.
@@ -46,7 +46,8 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - **Live Activity.** While you work on a task, its timer shows on the Lock Screen and in the Dynamic Island, with your buddy's current task.
 - **Quick actions** on the app icon for Today, Plan, Focus and Progress.
 - **Deep links.** `doubletask://join/ABC123` opens an invite, `doubletask://plan` (or `focus`, `progress`, `settings`, `activity`, `buddy`) opens a page. `doubletask://plan?draft=…` puts a draft task on the Plan page. Invite QR codes contain the web link (`https://<server>/join/ABC123`), which the app's scanner also reads.
-- **Offline.** The last overview is cached, so the app opens straight into your day, also without a connection.
+- **Offline.** The last overview is cached, so the app opens straight into your day, also without a connection. Task changes (add, finish, start, rename, repeat, remove, reorder) show right away and go to the server through an outbox (`App/Outbox.swift`, `App/AppModel+Sync.swift`), one after another in the order they were made. When the server can't be reached they wait, also across launches, and go out when the connection is back: on the live stream's reconnect, when the network returns, when the app comes to the foreground, or with *Retry*. Until the server has a change, it's laid on top of every overview the app loads, like `pending.ts` on the web. A change the server refuses (the plan locked meanwhile, the day is over) is taken back off the list with a message, and the rest go on. Today, Plan and Focus show a banner while you're offline. Requests are safe to repeat, since new tasks carry their id. Cheers and nudges still need a connection.
+- **Share extension.** *DoubleTask* in the share sheet turns shared text or a link (with the page's title) into a task for today or tomorrow, remembering the last choice and saying whether the plan has locked. The `DoubleTaskShare` extension adds it with the app's session from the App Group. Without a connection it leaves the task in the App Group's container (`Shared/SharedInbox.swift`), and the app adds it to its outbox the next time it's opened.
 
 ### Widgets
 
@@ -59,7 +60,7 @@ The widgets fetch `GET /api/widget` themselves, every 15 minutes (Today) or 30 m
 
 ### Building
 
-Open `packages/ios/DoubleTask.xcodeproj` in Xcode and run the `DoubleTask` scheme. The first time, choose your team under *Signing & Capabilities* for the `DoubleTask` and `DoubleTaskWidget` targets. Both use the App Group `group.app.doubletask`.
+Open `packages/ios/DoubleTask.xcodeproj` in Xcode and run the `DoubleTask` scheme. The first time, choose your team under *Signing & Capabilities* for the `DoubleTask`, `DoubleTaskWidget` and `DoubleTaskShare` targets. All three use the App Group `group.app.doubletask`.
 
 The project leaves out the *Push Notifications* capability, so it also builds with a free (personal) development team, which doesn't support it. Such a build gets no push notifications, and Settings says so. With a paid Apple Developer Program team, add the capability to the `DoubleTask` target under *Signing & Capabilities → + Capability* before you ship. Without it the App Store build gets no pushes either.
 

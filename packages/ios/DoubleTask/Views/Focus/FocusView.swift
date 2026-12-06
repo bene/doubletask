@@ -16,6 +16,7 @@ struct FocusView: View {
             ScrollView {
                 if let overview = model.overview {
                     VStack(spacing: 18) {
+                        if model.showsSyncBanner { SyncBanner() }
                         let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
                         layout {
                             MyFocusCard(me: overview.me)

@@ -46,6 +46,10 @@ struct TodayView: View {
     @ViewBuilder private func content(_ overview: Overview, now: Date) -> some View {
         @Bindable var model = model
         List {
+            if model.showsSyncBanner {
+                Section { SyncBanner() }
+                    .bareRow()
+            }
             if let me = model.me, !me.emailVerified {
                 Section { VerifyEmailBanner(email: me.email) }
                     .bareRow()

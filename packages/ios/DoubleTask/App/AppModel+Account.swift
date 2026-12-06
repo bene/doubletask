@@ -58,6 +58,7 @@ extension AppModel {
     func unpair() async {
         do {
             let next: Me = try await api.post("/buddy/unpair")
+            serverOverview = nil
             overview = nil
             histories = [:]
             applyMe(next)
