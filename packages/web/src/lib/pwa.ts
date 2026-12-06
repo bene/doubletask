@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
-import { isNative, nativeHaptic, nativeShare } from "./native";
 
 // ---------------------------------------------------------------------------
 // Install prompt (captured as early as possible — see main.tsx)
@@ -16,7 +15,6 @@ const installListeners = new Set<() => void>();
 const emitInstall = () => installListeners.forEach((l) => l());
 
 export const isStandalone = () =>
-  isNative ||
   window.matchMedia("(display-mode: standalone)").matches ||
   window.matchMedia("(display-mode: window-controls-overlay)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -68,8 +66,6 @@ export function useInstallPrompt() {
 export type PushState = "unsupported" | "denied" | "default" | "subscribed" | "unsubscribed" | "needs-install";
 
 export async function getPushState(): Promise<PushState> {
-  // Web Push needs a service worker; the native shells would need APNs/FCM instead.
-  if (isNative) return "unsupported";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     // iOS only exposes Web Push to installed apps.
     return isIOS() && !isStandalone() ? "needs-install" : "unsupported";
@@ -149,10 +145,7 @@ export async function persistStorage() {
 }
 
 export async function shareOrCopy(data: { title: string; text: string; url: string }) {
-  if (isNative) {
-    const result = await nativeShare(data);
-    if (result !== "failed") return result;
-  } else if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
     try {
       await navigator.share(data);
       return "shared" as const;
@@ -166,9 +159,7 @@ export async function shareOrCopy(data: { title: string; text: string; url: stri
 
 export function haptic(pattern: number | number[] = 12) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // Single taps are light impacts; patterns mark something worth celebrating.
-  if (isNative) nativeHaptic(Array.isArray(pattern) ? "success" : "tap");
-  else navigator.vibrate?.(pattern);
+  navigator.vibrate?.(pattern);
 }
 
 export function postToServiceWorker(message: { type: string }) {

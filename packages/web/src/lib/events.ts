@@ -6,7 +6,6 @@ import { createElement, useEffect } from "react";
 import type { SwMessage } from "../sw-messages";
 import { activityQuery, meQuery, overviewQuery } from "./queries";
 import { api } from "./api";
-import { API_ORIGIN, sessionToken } from "./native";
 import { clearPending, hasPending } from "./pending";
 import { haptic, postToServiceWorker } from "./pwa";
 
@@ -46,11 +45,9 @@ export function useLiveUpdates(enabled: boolean) {
     let attempts = 0;
     let closed = false;
 
-    const connect = async () => {
-      // EventSource can't send headers, so the native apps pass their token in the URL.
-      const token = await sessionToken();
+    const connect = () => {
       if (closed) return;
-      source = new EventSource(`${API_ORIGIN}/api/events${token ? `?token=${encodeURIComponent(token)}` : ""}`);
+      source = new EventSource("/api/events");
       source.onmessage = (msg) => {
         const event = JSON.parse(msg.data) as ServerEvent;
         switch (event.type) {
@@ -88,12 +85,12 @@ export function useLiveUpdates(enabled: boolean) {
         // Browsers retry on their own for network blips; back off if the server closed on us.
         if (source?.readyState === EventSource.CLOSED) {
           source.close();
-          retry = setTimeout(() => void connect(), Math.min(30_000, 1000 * 2 ** attempts++));
+          retry = setTimeout(connect, Math.min(30_000, 1000 * 2 ** attempts++));
         }
       };
     };
 
-    void connect();
+    connect();
     return () => {
       closed = true;
       clearTimeout(retry);

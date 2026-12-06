@@ -8,7 +8,6 @@ import { CheerButton } from "../../components/BuddyTaskItem";
 import { UserAvatar } from "../../components/UserAvatar";
 import { formatClock, presenceLabel } from "../../lib/format";
 import { useNow, useWakeLock } from "../../lib/hooks";
-import { isNative, setImmersive } from "../../lib/native";
 import { overviewQuery, useUpdateTask } from "../../lib/queries";
 
 export const Route = createFileRoute("/_app/focus")({ component: Focus });
@@ -117,21 +116,13 @@ function BuddyFocus({ buddy }: { buddy: PersonOverview }) {
 function Focus() {
   const { data } = useQuery(overviewQuery);
   const [keepAwake, setKeepAwake] = useState(true);
-  // The apps hide the system bars instead: WKWebView has no Fullscreen API on iPhone.
-  const [fullscreen, setFullscreen] = useState(!isNative && !!document.fullscreenElement);
+  const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement);
   const working = !!data?.me.today.tasks.some((t) => t.status === "doing");
   const wake = useWakeLock(keepAwake && working);
   const current = data?.me.today.tasks.find((t) => t.status === "doing");
   const now = useNow(current ? 1000 : 60_000);
 
   useEffect(() => {
-    if (!isNative || !fullscreen) return;
-    setImmersive(true);
-    return () => setImmersive(false);
-  }, [fullscreen]);
-
-  useEffect(() => {
-    if (isNative) return;
     const onChange = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
@@ -165,18 +156,12 @@ function Focus() {
               </Switch.Content>
             </Switch>
           )}
-          {(isNative || document.fullscreenEnabled) && (
+          {document.fullscreenEnabled && (
             <Button
               isIconOnly
               variant="ghost"
               aria-label={fullscreen ? "Exit full screen" : "Full screen"}
-              onPress={() =>
-                isNative
-                  ? setFullscreen(!fullscreen)
-                  : fullscreen
-                    ? document.exitFullscreen()
-                    : document.documentElement.requestFullscreen()
-              }
+              onPress={() => (fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
             >
               {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
             </Button>

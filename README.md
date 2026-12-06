@@ -20,7 +20,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 | `packages/shared` | Types, time-zone-aware date helpers, streak logic, and notification copy shared by client and server |
 | `packages/emails` | Transactional emails built with [React Email](https://react.email), rendered by the worker and sent with Nodemailer |
 | `packages/cli` | Owns the build: wires `web` + `worker` into one Vite + Nitro app, plus `vite-plugin-pwa` |
-| `packages/native` | Capacitor iOS and Android apps wrapping the `web` client, plus the iOS home screen widgets |
+| `packages/ios` | Native iOS app in SwiftUI, with home screen widgets and a Live Activity |
 
 ## PWA features
 
@@ -33,36 +33,38 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - **Shortcuts** for Today, Plan, Focus and Progress, plus a `web+doubletask:` protocol handler for invite links.
 - Persistent storage, Screen Wake Lock, Web Share (with a clipboard fallback), Vibration haptics, and an update-available prompt.
 
-## Native apps
+## iOS app
 
-`packages/native` wraps the client in Capacitor iOS and Android apps. The apps bundle the web build, with no service worker, and talk to a deployed server.
+`packages/ios` is a native SwiftUI app for iOS 26 and later. It talks to the same API as the web client and covers the same ground: sign-up with invites, onboarding, Today, Plan (with repeats and reordering), the focus room, Progress, activity and settings. Not in the app yet: queueing changes made offline, and a share extension (`doubletask://plan?draft=…` is the hook for one).
 
-- **Auth.** The app runs on its own origin (`capacitor://localhost` on iOS, `https://localhost` on Android), so it can't use the session cookie. Requests send `X-DoubleTask-Client: native`, and login/signup return the session in an `X-Session-Token` header. The app stores it with `@capacitor/preferences` and sends it as `Authorization: Bearer …`. The live stream takes it as `?token=`. The server allows CORS for those two origins only, without credentials.
-- **Deep links.** `doubletask://join/ABC123` opens an invite and `doubletask://progress` opens a page. The widgets use these links.
-- **Native feel.** The web view doesn't zoom, select UI text or show link previews. The status bar follows the in-app theme. Haptics and sharing use `@capacitor/haptics` and `@capacitor/share`. `@capacitor/keyboard` drops the iOS bar above the keyboard and resizes the web view to fit above it. The focus room's full screen and keep-awake use the app's own `NativeUI` plugin (`ios/App/App/NativeUIPlugin.swift`, `android/…/NativeUIPlugin.java`). On Android, back closes dialogs, then returns to Today, then leaves the app.
-- **Not available in the native apps yet:** push notifications (these would need APNs/FCM instead of Web Push), offline write queueing, and the app badge.
+- **Platform patterns.** Swipe right on a task to finish it (or start it), swipe left to remove it or set a repeat; touch and hold for the full menu. Pull to refresh, drag to reorder in *Reorder* mode, and Return in the task field adds the task and keeps the keyboard up for the next one. Sheets, confirmation dialogs, Liquid Glass buttons and a tab bar that shrinks while you scroll.
+- **Design.** The palette from `packages/web/src/styles.css` (violet for you, coral for your buddy, orange for streaks), in light and dark, with Plus Jakarta Sans for titles and numbers and the system font for everything else (`Shared/Theme.swift`). Haptics, confetti on perfect days and pairings, and in-app banners for buddy activity with a one-tap cheer.
+- **Auth.** Requests send `X-DoubleTask-Client: native`. Sign-in and sign-up return the session in an `X-Session-Token` header, which the app keeps in the keychain and sends as `Authorization: Bearer …`, also on the live stream (`GET /api/events`).
+- **Push notifications** go through APNs (see `APNS_*` below). The app registers its device token with `POST /api/push/apns/subscribe`. A device only gets pushes while the session that registered it lasts, so signing out, also elsewhere or by resetting the password, stops them. *Send 💪 / Send 👏* on a buddy notification cheers back without opening the app. In the foreground, buddy activity shows as an in-app banner instead.
+- **App icon badge**: tasks left today.
+- **Live Activity.** While you work on a task, its timer shows on the Lock Screen and in the Dynamic Island, with your buddy's current task.
+- **Quick actions** on the app icon for Today, Plan, Focus and Progress.
+- **Deep links.** `doubletask://join/ABC123` opens an invite, `doubletask://plan` (or `focus`, `progress`, `settings`, `activity`, `buddy`) opens a page. `doubletask://plan?draft=…` puts a draft task on the Plan page. Invite QR codes contain the web link (`https://<server>/join/ABC123`), which the app's scanner also reads.
+- **Offline.** The last overview is cached, so the app opens straight into your day, also without a connection.
 
-### iOS widgets
+### Widgets
 
-The `DoubleTaskWidget` extension (WidgetKit, iOS 17+) has two widgets:
+The `DoubleTaskWidget` extension has two widgets and the Live Activity:
 
 - **Today** (small, medium): your and your buddy's progress rings for today, what each of you is working on right now, and personal and duo streaks.
 - **Heatmaps** (small, medium, large): both calendar heatmaps, sized to fit the widget, using the same color ramp as the Progress page.
 
-The widgets fetch `GET /api/widget` themselves, every 15 minutes (Today) or 30 minutes (Heatmaps), and right after midnight. The app also asks them to reload whenever the overview changes and when it goes to the background. They get the API URL and session token from the app through the `group.app.doubletask` App Group: the token is stored in the shared keychain, the URL and the last response in shared defaults. When the server can't be reached, they show the last response with an offline marker.
+The widgets fetch `GET /api/widget` themselves, every 15 minutes (Today) or 30 minutes (Heatmaps), and right after midnight. The app also asks them to reload whenever the overview changes and when it goes to the background. They share the session with the app through the `group.app.doubletask` App Group: the token in the shared keychain, the server URL and the last response in shared defaults (`Shared/SessionStore.swift`). When the server can't be reached, they show the last response with an offline marker. The keychain and defaults keys are the ones the earlier Capacitor app used, so people updating from it stay signed in.
 
 ### Building
 
-```sh
-VITE_API_URL=https://your-server.example deno task build:native   # build the client into packages/native/www, then `cap sync`
-cd packages/native
-deno task ios       # open Xcode
-deno task android   # open Android Studio
-```
+Open `packages/ios/DoubleTask.xcodeproj` in Xcode and run the `DoubleTask` scheme. The first time, choose your team under *Signing & Capabilities* for the `DoubleTask` and `DoubleTaskWidget` targets. Both use the App Group `group.app.doubletask`.
 
-The first time you open the project in Xcode, choose your team under *Signing & Capabilities* for both the `App` and `DoubleTaskWidgetExtension` targets. Both targets need the App Group `group.app.doubletask`, which Xcode registers with your team. If you change the bundle IDs (`app.doubletask`, `app.doubletask.widgets`) or the App Group, update `WidgetStore.appGroup` in `ios/App/Shared/WidgetStore.swift` to match.
+The project leaves out the *Push Notifications* capability, so it also builds with a free (personal) development team, which doesn't support it. Such a build gets no push notifications, and Settings says so. With a paid Apple Developer Program team, add the capability to the `DoubleTask` target under *Signing & Capabilities → + Capability* before you ship. Without it the App Store build gets no pushes either.
 
-For live reload against the dev server, run `deno task cap run ios -l --external` (or `android`) from `packages/native`. The app then loads from the dev server's origin and uses relative API URLs.
+The server the app talks to is the `DOUBLETASK_API_URL` build setting of the `DoubleTask` target: `http://localhost:3000` (the dev server) for Debug, `https://doubletask.app` for Release. On the welcome screen, *… → Server* points the app at another server.
+
+In Debug builds, two launch environment variables help with screenshots and UI checks in the Simulator: `DOUBLETASK_TOKEN` signs in with a session token (`-` signs out), and `DOUBLETASK_OPEN` opens a deep link after launch, e.g. `SIMCTL_CHILD_DOUBLETASK_OPEN=doubletask://plan xcrun simctl launch booted app.doubletask`.
 
 ## Usage
 
@@ -89,6 +91,8 @@ deno task typecheck
 | `SMTP_URL` | SMTP server for emails, e.g. `smtps://user:password@smtp.example.com:465` (`smtp://…:587` upgrades with STARTTLS). For [Resend](https://resend.com/docs/send-with-smtp): `smtps://resend:<API key>@smtp.resend.com:465`. URL-encode special characters in the password. |
 | `MAIL_FROM` | Sender, e.g. `DoubleTask <hello@example.com>`. Defaults to `noreply@` the `APP_URL` host. |
 | `APP_URL` | The app's public URL, e.g. `https://doubletask.app`, for links in emails. Required for email in production: links are never built from the request's `Host` header. |
+| `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | Push notifications for the iOS app: an APNs authentication key (`.p8`) from *Certificates, Identifiers & Profiles → Keys*, its key ID and your team ID. `APNS_KEY` is the key's contents, with line breaks or with them escaped as `\n`, or base64-encoded. Without these, iPhones get no pushes. |
+| `APNS_TOPIC` | The iOS app's bundle ID. Defaults to `app.doubletask`. |
 
 Push notifications and service workers need a secure context, so use `localhost` or HTTPS.
 
@@ -121,6 +125,7 @@ The `Dockerfile` builds the app and runs the Nitro server on Deno as a non-root 
 - **Mount a persistent volume at `/app/.data`**, unless you set `DATABASE_URL`. The PGlite database lives there. Without the volume, every redeploy wipes all data.
 - Set `VAPID_SUBJECT`. Also set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` if you don't want the keys tied to the database.
 - Set `SMTP_URL`, `MAIL_FROM` and `APP_URL` (your HTTPS domain) to send account emails.
+- Set `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID` for push notifications to the iOS app.
 - Run a **single replica**. The in-process SSE bus and the scheduled reminders assume one instance. With PGlite, also stop the old container before the new one starts (no start-first rolling updates): two processes must never open the same data directory.
 
 In Dokploy: create an Application, set *Build Type* to **Dockerfile**, add a volume mount at `/app/.data`, then add a domain with HTTPS pointing to container port `3000`.

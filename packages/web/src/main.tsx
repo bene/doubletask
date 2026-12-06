@@ -5,7 +5,6 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { ApiError } from "./lib/api";
-import { initNative } from "./lib/native";
 import { captureInstallPrompt } from "./lib/pwa";
 import { routeTree } from "./routeTree.gen";
 
@@ -32,8 +31,6 @@ const router = createRouter({
   scrollRestoration: true,
   defaultViewTransition: true,
 });
-
-initNative(queryClient, router);
 
 declare module "@tanstack/react-router" {
   interface Register {

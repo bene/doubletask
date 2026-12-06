@@ -121,6 +121,18 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
 
+-- iPhones running the native app (see utils/apns.ts). A device gets pushes only while the session
+-- that registered it lasts, so signing out anywhere, or a password reset, stops them.
+CREATE TABLE IF NOT EXISTS apns_devices (
+  token TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
+  -- Debug builds get their pushes through the APNs sandbox.
+  sandbox BOOLEAN NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS apns_devices_user ON apns_devices (user_id);
+
 CREATE TABLE IF NOT EXISTS reminders_sent (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind TEXT NOT NULL CHECK (kind IN ('plan', 'nudge')),

@@ -18,7 +18,6 @@ import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@ta
 import { api, ApiError, isQueued, type Queued } from "./api";
 import { celebrate } from "./celebrate";
 import { formatShortDate } from "./format";
-import { setSessionToken } from "./native";
 import { addPending, applyPending } from "./pending";
 import { haptic, postToServiceWorker } from "./pwa";
 
@@ -364,7 +363,6 @@ export function useResendVerification() {
 
 export async function signOut(qc: QueryClient) {
   await api("/auth/logout", { body: {} }).catch(() => undefined);
-  await setSessionToken(null);
   postToServiceWorker({ type: "CLEAR_API_CACHE" });
   qc.clear();
   qc.setQueryData(meQuery.queryKey, null);

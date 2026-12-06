@@ -1,4 +1,5 @@
 import { generateVAPIDKeys, sendNotification, setVapidDetails } from "web-push";
+import { sendApns } from "./apns.ts";
 import { all, get, run } from "./db.ts";
 
 export interface PushPayload {
@@ -36,7 +37,12 @@ export function vapidKeys() {
   return vapid;
 }
 
+/** Notifies every browser and iPhone the user turned notifications on for. */
 export async function sendPush(userId: string, payload: PushPayload) {
+  await Promise.all([sendWebPush(userId, payload), sendApns(userId, payload)]);
+}
+
+async function sendWebPush(userId: string, payload: PushPayload) {
   await vapidKeys();
   const subs = await all<SubscriptionRow>("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1", userId);
   await Promise.all(

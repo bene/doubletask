@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { deleteCookie, getCookie, getQuery, setCookie, type H3Event } from "nitro/h3";
+import { deleteCookie, getCookie, setCookie, type H3Event } from "nitro/h3";
 import { get, run } from "./db.ts";
 import { fail } from "./http.ts";
 import type { UserRow } from "./users.ts";
@@ -32,20 +32,17 @@ export const newToken = () => randomBytes(32).toString("base64url");
 /** Tokens are stored hashed, so a leaked database doesn't hand out sessions or links. */
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("base64url");
 
-/** The native apps can't rely on cookies (different origin), so they send a bearer token instead. */
+/** The iOS app keeps its session in the keychain, not in cookies, and sends it as a bearer token. */
 const isNativeClient = (event: H3Event) => event.req.headers.get("x-doubletask-client") === "native";
 
 function sessionToken(event: H3Event): string | undefined {
-  const cookie = getCookie(event, COOKIE);
-  if (cookie) return cookie;
-  const bearer = event.req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-  if (bearer) return bearer;
-  // EventSource can't set headers, so the live stream accepts the token as a query parameter.
-  if (event.url.pathname === "/api/events") {
-    const { token } = getQuery(event);
-    if (typeof token === "string" && token) return token;
-  }
-  return undefined;
+  return getCookie(event, COOKIE) || event.req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+}
+
+/** Identifies the session a request was made with, e.g. to tie a push device to it. */
+export function currentSessionHash(event: H3Event) {
+  const token = sessionToken(event);
+  return token ? hashToken(token) : undefined;
 }
 
 export async function startSession(event: H3Event, userId: string) {

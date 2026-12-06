@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">DoubleTask</string>
-    <string name="title_activity_main">DoubleTask</string>
-    <string name="package_name">app.doubletask</string>
-    <string name="custom_url_scheme">app.doubletask</string>
-</resources>
