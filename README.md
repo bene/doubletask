@@ -21,6 +21,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 | `packages/emails` | Transactional emails built with [React Email](https://react.email), rendered by the worker and sent with Nodemailer |
 | `packages/cli` | Owns the build: wires `web` + `worker` into one Vite + Nitro app, plus `vite-plugin-pwa` |
 | `packages/ios` | Native iOS app in SwiftUI, with home screen widgets and a Live Activity |
+| `packages/marketing` | App Store listing texts, privacy policy, and the screenshots with the scripts that make them |
 
 ## PWA features
 
@@ -64,7 +65,7 @@ The project leaves out the *Push Notifications* capability, so it also builds wi
 
 The server the app talks to is the `DOUBLETASK_API_URL` build setting of the `DoubleTask` target: `http://localhost:3000` (the dev server) for Debug, `https://doubletask.app` for Release. On the welcome screen, *… → Server* points the app at another server.
 
-In Debug builds, two launch environment variables help with screenshots and UI checks in the Simulator: `DOUBLETASK_TOKEN` signs in with a session token (`-` signs out), and `DOUBLETASK_OPEN` opens a deep link after launch, e.g. `SIMCTL_CHILD_DOUBLETASK_OPEN=doubletask://plan xcrun simctl launch booted app.doubletask`.
+In Debug builds, launch environment variables help with screenshots and UI checks in the Simulator: `DOUBLETASK_TOKEN` signs in with a session token (`-` signs out), `DOUBLETASK_OPEN` opens a deep link after launch, e.g. `SIMCTL_CHILD_DOUBLETASK_OPEN=doubletask://plan xcrun simctl launch booted app.doubletask`, and `DOUBLETASK_SCREENSHOTS=1` stops the focus timers' digits from rolling. `packages/marketing` uses them for the App Store screenshots.
 
 ## Usage
 

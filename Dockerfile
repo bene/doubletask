@@ -13,6 +13,7 @@ WORKDIR /app
 COPY package.json deno.lock ./
 COPY packages/cli/package.json packages/cli/
 COPY packages/emails/package.json packages/emails/
+COPY packages/marketing/package.json packages/marketing/
 COPY packages/shared/package.json packages/shared/
 COPY packages/web/package.json packages/web/
 COPY packages/worker/package.json packages/worker/

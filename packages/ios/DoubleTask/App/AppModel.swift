@@ -64,9 +64,10 @@ enum AppTab: Hashable {
         // For screenshots and UI checks: `SIMCTL_CHILD_DOUBLETASK_TOKEN=… xcrun simctl launch booted app.doubletask`.
         // `-` signs out.
         if let token = ProcessInfo.processInfo.environment["DOUBLETASK_TOKEN"], !token.isEmpty {
+            // The cache belongs to whoever was signed in before.
+            Cache.clear()
             if token == "-" {
                 SessionStore.clear()
-                Cache.clear()
             } else {
                 SessionStore.save(apiUrl: Self.defaultServerURL, token: token)
             }

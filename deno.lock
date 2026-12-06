@@ -4874,6 +4874,13 @@
           ]
         }
       },
+      "packages/marketing": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@electric-sql/pglite@~0.6.1"
+          ]
+        }
+      },
       "packages/shared": {
         "packageJson": {
           "dependencies": [

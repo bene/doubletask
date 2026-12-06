@@ -25,3 +25,7 @@ dev-dist
 
 # The iOS app is built with Xcode, not in the image
 packages/ios
+
+# App Store texts and screenshots: only the manifest, which the lockfile lists
+packages/marketing/*
+!packages/marketing/package.json

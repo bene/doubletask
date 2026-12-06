@@ -84,13 +84,20 @@ private struct Stopwatch: View {
     let since: Double?
     var size: CGFloat = 56
 
+    #if DEBUG
+    /// For screenshots (packages/marketing): `DOUBLETASK_SCREENSHOTS=1` keeps the digits from being caught mid-roll.
+    private static let rollsDigits = ProcessInfo.processInfo.environment["DOUBLETASK_SCREENSHOTS"] == nil
+    #else
+    private static let rollsDigits = true
+    #endif
+
     var body: some View {
         Ticking(interval: 1) { now in
             Text(Format.clock(now.ms - (since ?? now.ms)))
                 .font(.brand(size, .extraBold, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: false))
-                .animation(.default, value: Int(now.timeIntervalSince1970))
+                .animation(Self.rollsDigits ? .default : nil, value: Int(now.timeIntervalSince1970))
                 .accessibilityLabel("Time on this task: \(Format.duration(now.ms - (since ?? now.ms)))")
         }
     }
