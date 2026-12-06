@@ -22,3 +22,6 @@ dev-dist
 .vscode
 .idea
 .DS_Store
+
+# The iOS app is built with Xcode, not in the image
+packages/ios
