@@ -15,11 +15,17 @@ export const isQueued = (value: unknown): value is Queued =>
   typeof value === "object" && value !== null && (value as Queued).queued === true;
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = init.method ?? (init.body === undefined ? "GET" : "POST");
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers["content-type"] = "application/json";
+  // A write the service worker queues offline is replayed later, with this header as it was: the server judges
+  // it by the day and the plan deadline as they were when it was made.
+  if (method !== "GET") headers["x-doubletask-made-at"] = String(Date.now());
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
-      method: init.method ?? (init.body === undefined ? "GET" : "POST"),
-      headers: init.body !== undefined ? { "content-type": "application/json" } : undefined,
+      method,
+      headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       credentials: "same-origin",
     });

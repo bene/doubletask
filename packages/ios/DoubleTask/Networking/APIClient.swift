@@ -59,19 +59,23 @@ final class APIClient {
         let _: Ignored = try await send("DELETE", path)
     }
 
-    /// A write whose answer doesn't matter.
-    func write(_ method: String, _ path: String, body: [String: Any]?) async throws {
-        let _: Ignored = try await send(method, path, body: body)
+    /// A change to my tasks, whose answer doesn't matter. `madeAt` (epoch ms) is when it was made: the server
+    /// judges it by the day and the plan deadline as they were then, so one made offline counts as it would have.
+    func write(_ method: String, _ path: String, body: [String: Any]?, madeAt: Double?) async throws {
+        let _: Ignored = try await send(method, path, body: body, madeAt: madeAt)
     }
 
     /// Sends a request to `/api{path}` and decodes the answer. A new session token, if the server issued one, is
     /// handed to `onToken`.
-    func send<T: Decodable>(_ method: String, _ path: String, body: [String: Any]? = nil, onToken: ((String) -> Void)? = nil) async throws -> T {
+    func send<T: Decodable>(
+        _ method: String, _ path: String, body: [String: Any]? = nil, madeAt: Double? = nil, onToken: ((String) -> Void)? = nil
+    ) async throws -> T {
         var request = URLRequest(url: url("/api" + path))
         request.httpMethod = method
         request.setValue("native", forHTTPHeaderField: "X-DoubleTask-Client")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let madeAt { request.setValue(String(Int64(madeAt)), forHTTPHeaderField: "X-DoubleTask-Made-At") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)

@@ -18,6 +18,11 @@ async function carryOver(user: UserRow, since: string, today: string, now: numbe
      ORDER BY date, position, created_at`,
     user.id, since, today,
   );
+  await moveOn(user, open, today, now);
+}
+
+/** Moves unfinished tasks from earlier days on to today (see carryOver). */
+async function moveOn(user: UserRow, open: TaskRow[], today: string, now: number) {
   if (!open.length) return;
 
   const onToday = await tasksFor(user.id, today);
@@ -70,4 +75,56 @@ export async function syncDays(user: UserRow, now = Date.now()) {
 
   await run("UPDATE users SET synced_on = $1 WHERE id = $2", today, user.id);
   user.synced_on = today;
+}
+
+/** Where a task moved on to at midnight: its copy on its `carried_to` day, or the task of that name already there. */
+async function movedTo(task: TaskRow): Promise<TaskRow | undefined> {
+  if (!task.carried_to) return;
+  const origin = task.carried_from ?? task.date;
+  const same = (await tasksFor(task.user_id, task.carried_to)).filter(
+    (t) => (task.series_id && t.series_id === task.series_id) || titleKey(t.title) === titleKey(task.title),
+  );
+  return same.find((t) => t.carried_from === origin) ?? same[0];
+}
+
+/**
+ * The task a change made on `day` is meant for. A list that hadn't caught up with a new day yet (offline past
+ * midnight, say) still showed unfinished tasks on the day that ended, though they had moved on to `day`.
+ */
+export async function taskOn(task: TaskRow, day: string) {
+  let current = task;
+  while (current.date < day) {
+    const next = await movedTo(current);
+    if (!next) break;
+    current = next;
+  }
+  return current;
+}
+
+/**
+ * Takes back moving `task` on: its copies on later days go, and it stays on its own day. Changes nothing, and
+ * returns false, when one of the copies has been finished since.
+ */
+export async function keepBehind(task: TaskRow) {
+  const origin = task.carried_from ?? task.date;
+  const copies: TaskRow[] = [];
+  for (let next = await movedTo(task); next?.carried_from === origin; next = await movedTo(next)) {
+    if (next.status === "done") return false;
+    copies.push(next);
+  }
+  for (const copy of copies) await run("DELETE FROM tasks WHERE id = $1", copy.id);
+  if (task.carried_to) await run("UPDATE tasks SET carried_to = NULL WHERE id = $1", task.id);
+  task.carried_to = null;
+  return true;
+}
+
+/**
+ * After a change to a task whose day is over now but wasn't when the change was made (offline before midnight,
+ * synced after), whether it moves on to today is settled again, as it would have been at midnight: finished in
+ * time, it stays behind and its copy on today goes; still open, it moves on.
+ */
+export async function settleCarryOver(user: UserRow, task: TaskRow, now: number) {
+  const today = todayIn(user.timezone, now);
+  if (task.date >= today || !(await keepBehind(task))) return;
+  if (task.status !== "done") await moveOn(user, [task], today, now);
 }

@@ -1,4 +1,5 @@
-import { lockAtFor, todayIn, type DayBoard, type DayStat, type Repeat, type Task, type TaskStatus } from "@doubletask/shared";
+import { LIMITS, lockAtFor, todayIn, type DayBoard, type DayStat, type Repeat, type Task, type TaskStatus } from "@doubletask/shared";
+import type { H3Event } from "nitro/h3";
 import { all, get } from "./db.ts";
 import { isId } from "./ids.ts";
 import type { UserRow } from "./users.ts";
@@ -57,6 +58,17 @@ export function canPlan(user: UserRow, date: string, now = Date.now()) {
  * so those two can always be changed.
  */
 export const canChange = (user: UserRow, t: TaskRow, now = Date.now()) => t.late || !!t.carried_from || canPlan(user, t.date, now);
+
+/**
+ * When a change to tasks was made, as the client says in `X-DoubleTask-Made-At` (epoch ms). Changes made offline
+ * reach the server later, and are judged by the day and the plan deadline as they were when they were made: a task
+ * finished at 11 PM counts for that day even if it syncs the next morning. Never later than now; a change older
+ * than `LIMITS.offlineDays` counts as made now.
+ */
+export function madeAt(event: H3Event, now: number) {
+  const at = Number(event.req.headers.get("x-doubletask-made-at"));
+  return Number.isFinite(at) && at >= now - LIMITS.offlineDays * 86_400_000 ? Math.min(at, now) : now;
+}
 
 /** Tasks with the rule of the repeating task they come from. */
 const TASK_SELECT = "SELECT t.*, s.rule AS series_rule FROM tasks t LEFT JOIN task_series s ON s.id = t.series_id";

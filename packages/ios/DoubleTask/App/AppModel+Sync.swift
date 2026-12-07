@@ -15,10 +15,10 @@ enum WriteResult {
 /// server's last overview with every change it doesn't have yet laid on top, as the web app's pending.ts does.
 extension AppModel {
     /// Shows `change` on my boards and sends it once the changes before it are through. `then` hears how it went.
-    func commit(_ change: TaskChange, animation: Animation? = nil, then: ((WriteResult) -> Void)? = nil) {
+    func commit(_ change: TaskChange, madeAt: Double = Date.now.ms, animation: Animation? = nil, then: ((WriteResult) -> Void)? = nil) {
         withAnimation(animation) { overview = overview.map(change.applied(to:)) }
         if let overview { system.overviewChanged(overview) }
-        let id = outbox.append(change)
+        let id = outbox.append(change, madeAt: madeAt)
         if let then { writeCallbacks[id] = then }
         flush()
     }
@@ -48,7 +48,7 @@ extension AppModel {
         while let entry = outbox.entries.first {
             let request = entry.change.request
             do {
-                try await api.write(request.method, request.path, body: request.body)
+                try await api.write(request.method, request.path, body: request.body, madeAt: entry.madeAt)
                 outbox.remove(entry.id)
                 writeGeneration += 1
                 confirming.append((entry.change, writeGeneration))
@@ -163,7 +163,7 @@ extension AppModel {
     func collectSharedTasks() {
         guard api.token != nil else { return SharedInbox.clear() }
         for item in SharedInbox.take() {
-            commit(.add(id: item.id, date: item.date, title: item.title, rule: nil, seriesId: nil, at: item.createdAt))
+            commit(.add(id: item.id, date: item.date, title: item.title, rule: nil, seriesId: nil, at: item.createdAt), madeAt: item.createdAt)
         }
     }
 }

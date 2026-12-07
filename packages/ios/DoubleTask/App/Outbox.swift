@@ -119,6 +119,9 @@ nonisolated enum TaskChange: Codable, Hashable, Sendable {
 nonisolated struct PendingChange: Codable, Identifiable, Sendable {
     let id: UUID
     let change: TaskChange
+    /// When it was made (epoch ms). The server judges it by the day and the plan deadline as they were then, so a
+    /// task finished offline before midnight counts for its day even if it only syncs the next morning.
+    let madeAt: Double?
     /// Times the server answered with an error it may get over (5xx).
     var failures = 0
     /// It had to wait for the connection, so whoever made it has moved on: if the server refuses it later,
@@ -143,8 +146,8 @@ nonisolated struct PendingChange: Codable, Identifiable, Sendable {
     var isEmpty: Bool { entries.isEmpty }
     var count: Int { entries.count }
 
-    func append(_ change: TaskChange) -> UUID {
-        let entry = PendingChange(id: UUID(), change: change)
+    func append(_ change: TaskChange, madeAt: Double) -> UUID {
+        let entry = PendingChange(id: UUID(), change: change, madeAt: madeAt)
         entries.append(entry)
         save()
         return entry.id

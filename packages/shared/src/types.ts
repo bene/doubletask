@@ -158,4 +158,6 @@ export const LIMITS = {
   tasksPerDay: 25,
   nameMax: 40,
   passwordMin: 8,
+  /** How long a change made offline still counts as made when it was (see madeAt on the server). */
+  offlineDays: 7,
 } as const;

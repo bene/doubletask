@@ -99,10 +99,11 @@ export async function deleteSeries(id: string) {
 const untouched = (t: TaskRow) => t.status === "todo" && !t.carried_from;
 
 /**
- * Change how a task repeats, or stop it (`rule` null). Days whose plan is still
- * open follow the change right away; locked days stay as they are. `anchor`
- * re-anchors the rule (when it's changed from one of its tasks), and
- * `keepTaskId` is that task, which stays put even if the new rule skips its day.
+ * Change how a task repeats, or stop it (`rule` null). Days whose plan was still
+ * open when the change was made (`at`, which is earlier than `now` for a change
+ * made offline) follow it; locked days stay as they are. `anchor` re-anchors the
+ * rule (when it's changed from one of its tasks), and `keepTaskId` is that task,
+ * which stays put even if the new rule skips its day.
  */
 export async function changeSeries(
   user: UserRow,
@@ -110,13 +111,14 @@ export async function changeSeries(
   rule: Repeat | null,
   opts: { anchor?: string; keepTaskId?: string },
   now: number,
+  at = now,
 ) {
   await fillSeries(user, series, now);
   const today = todayIn(user.timezone, now);
   const start = opts.anchor ?? series.start_date;
   const toAdd: string[] = [];
   for (const date of [today, addDays(today, 1)]) {
-    if (!canPlan(user, date, now)) continue;
+    if (!canPlan(user, date, at)) continue;
     const fits = !!rule && occursOn(rule, start, date);
     const occurrence = await get<TaskRow>("SELECT * FROM tasks WHERE series_id = $1 AND date = $2", series.id, date);
     if (occurrence && !fits && occurrence.id !== opts.keepTaskId && untouched(occurrence)) {
@@ -129,7 +131,7 @@ export async function changeSeries(
 
   series.rule = resolveRepeat(rule, start);
   series.start_date = start;
-  series.rule_set_at = new Date(now);
+  series.rule_set_at = new Date(at);
   await run(
     "UPDATE task_series SET rule = $1, start_date = $2, rule_set_at = $3 WHERE id = $4",
     JSON.stringify(series.rule), start, series.rule_set_at, series.id,
@@ -137,12 +139,12 @@ export async function changeSeries(
   for (const date of toAdd) await addOccurrence(user, series, date, false, now);
 }
 
-/** Rename a repeating task, along with its untouched occurrences whose day can still be planned. */
-export async function renameSeries(user: UserRow, series: SeriesRow, title: string, now: number) {
+/** Rename a repeating task, along with its untouched occurrences whose day could still be planned when it was renamed (`at`). */
+export async function renameSeries(user: UserRow, series: SeriesRow, title: string, now: number, at = now) {
   await run("UPDATE task_series SET title = $1 WHERE id = $2", title, series.id);
   const upcoming = await all<TaskRow>("SELECT * FROM tasks WHERE series_id = $1 AND date >= $2", series.id, todayIn(user.timezone, now));
   for (const t of upcoming) {
-    if (t.title !== title && untouched(t) && canPlan(user, t.date, now)) {
+    if (t.title !== title && untouched(t) && canPlan(user, t.date, at)) {
       await run("UPDATE tasks SET title = $1, updated_at = $2 WHERE id = $3", title, new Date(now), t.id);
     }
   }

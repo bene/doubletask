@@ -5,7 +5,7 @@ import { ExpirationPlugin } from "workbox-expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { CacheFirst, NetworkFirst } from "workbox-strategies";
-import type { Overview } from "@doubletask/shared";
+import { LIMITS, type Overview } from "@doubletask/shared";
 import type { PushPayload, SwMessage } from "./sw-messages";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -104,7 +104,8 @@ function replay(queue: Queue) {
 }
 
 const mutationQueue = new Queue("mutations", {
-  maxRetentionTime: 60 * 24 * 2,
+  // Minutes: as long as the server still takes a change as made when it was.
+  maxRetentionTime: 60 * 24 * LIMITS.offlineDays,
   onSync: ({ queue }) => replay(queue),
 });
 
