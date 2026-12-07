@@ -44,7 +44,12 @@ export async function sendPush(userId: string, payload: PushPayload) {
 
 async function sendWebPush(userId: string, payload: PushPayload) {
   await vapidKeys();
-  const subs = await all<SubscriptionRow>("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1", userId);
+  // Through a session that's still valid, as for iPhones (see apns.ts).
+  const subs = await all<SubscriptionRow>(
+    `SELECT p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN sessions s ON s.token_hash = p.session_hash
+     WHERE p.user_id = $1 AND s.expires_at > $2`,
+    userId, new Date(),
+  );
   await Promise.all(
     subs.map(async (s) => {
       try {

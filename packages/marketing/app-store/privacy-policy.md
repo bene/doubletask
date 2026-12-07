@@ -12,7 +12,7 @@ DoubleTask is a to-do list for two: you and your buddy see each other's tasks an
 
 **Activity.** When you start and finish tasks, and when you last had DoubleTask open, so your buddy can see you're working ("online now", "last seen 5 minutes ago").
 
-**Notifications.** If you turn on notifications: a push token for your iPhone, or a push subscription for your browser, and your notification settings.
+**Notifications.** If you turn on notifications: a push token for your iPhone, or a push subscription for your browser, and your notification settings. A token or subscription is only used while you're signed in on that device, and deleted when you sign out.
 
 **Sign-in.** A random session token for each device you sign in on, stored only as a hash. Sessions end after 180 days, or when you sign out. Links in our emails (to confirm your address or reset your password) work once and expire after 24 hours and 1 hour.
 

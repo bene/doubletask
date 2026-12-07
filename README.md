@@ -30,7 +30,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - Installable: a manifest with any and maskable icons, screenshots, `display_override` (Window Controls Overlay), `launch_handler`, `edge_side_panel`, and a custom install prompt (with Add to Home Screen instructions on iOS).
 - **Offline**: the app shell and assets are precached, and the HTML shell is served network-first with a cache fallback. API reads are cached network-first.
 - **Offline writes**: task changes made offline are queued (Background Sync, plus a replay whenever the app comes back online, for up to a week) and shown optimistically until they sync, even across reloads. Each carries the time it was made, so the server counts it as it would have then (see *Offline counts*).
-- **Web Push** (VAPID) with notification actions: *Send 💪 / Send 👏* lets you cheer straight from the notification.
+- **Web Push** (VAPID) with notification actions: *Send 💪 / Send 👏* lets you cheer straight from the notification. As on iPhone, a browser only gets pushes while the session that registered it lasts: signing out, also elsewhere or by resetting the password, stops them. The app hands the browser's subscription to each new session on load and after signing in, so they pick up again for whoever signs in next.
 - **App badge** showing the number of tasks left today. **Periodic Background Sync** refreshes it in the background.
 - **Share target**: share text or a link from any app and it becomes a draft task for tomorrow.
 - **Shortcuts** for Today, Plan, Focus and Progress, plus a `web+doubletask:` protocol handler for invite links.

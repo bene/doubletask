@@ -100,6 +100,20 @@ export async function enablePush(): Promise<PushState> {
   return "subscribed";
 }
 
+/**
+ * Hands this browser's push subscription, if it has one, to the session that's signed in now, as the iOS app
+ * does with its device token. The server drops it when that session ends, so after signing in again (or
+ * as someone else) it has to hear about it anew. Turning push off removes the subscription, so this never
+ * turns it back on.
+ */
+export async function syncPush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) await api("/push/subscribe", { body: sub.toJSON() });
+}
+
 export async function disablePush(): Promise<PushState> {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();

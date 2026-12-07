@@ -19,7 +19,7 @@ import { api, ApiError, isQueued, type Queued } from "./api";
 import { celebrate } from "./celebrate";
 import { formatShortDate } from "./format";
 import { addPending, applyPending, clearPending } from "./pending";
-import { disablePush, haptic, postToServiceWorker } from "./pwa";
+import { haptic, postToServiceWorker } from "./pwa";
 
 export type Who = "me" | "buddy";
 
@@ -371,10 +371,8 @@ export async function signOut(qc: QueryClient) {
 /** Delete the account (the server asks for the password again), then forget it on this device. */
 export async function deleteAccount(qc: QueryClient, password: string) {
   await api("/me", { method: "DELETE", body: { password } });
-  // Changes waiting to sync have nowhere to go now. The server already dropped this browser's
-  // push subscription; this drops the browser's side of it.
+  // Changes waiting to sync have nowhere to go now.
   clearPending();
-  await disablePush().catch(() => undefined);
   postToServiceWorker({ type: "CLEAR_API_CACHE" });
   qc.clear();
   qc.setQueryData(meQuery.queryKey, null);

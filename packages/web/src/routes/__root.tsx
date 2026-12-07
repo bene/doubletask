@@ -1,10 +1,13 @@
+import type { Me } from "@doubletask/shared";
 import { Button, Toast, useMediaQuery } from "@heroui/react";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
+import { useEffect } from "react";
 import { LogoMark } from "../components/Logo";
 import { OfflineBanner, UpdatePrompt } from "../components/PwaPrompts";
 import { useLiveUpdates } from "../lib/events";
+import { syncPush } from "../lib/pwa";
 import { meQuery } from "../lib/queries";
 import { ThemeProvider } from "../lib/theme";
 
@@ -22,6 +25,7 @@ function Root() {
   const { data: me } = useQuery(meQuery);
   const desktop = useMediaQuery("(min-width: 1024px)");
   useLiveUpdates(!!me);
+  usePushSync();
   return (
     <ThemeProvider>
       <Outlet />
@@ -31,6 +35,29 @@ function Root() {
     </ThemeProvider>
   );
 }
+
+/**
+ * Hands this browser's push subscription to each session: on load while signed in, and whenever someone signs
+ * in (the server drops it when a session ends). It watches the query cache rather than a query, because signing
+ * out clears the cache, which leaves query observers behind on the old entry.
+ */
+function usePushSync() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    let syncedFor: string | null = null;
+    const check = () => {
+      const id = qc.getQueryData<Me | null>(meQuery.queryKey)?.id ?? null;
+      if (id === syncedFor) return;
+      syncedFor = id;
+      if (id) syncPush().catch(() => undefined);
+    };
+    check();
+    return qc.getQueryCache().subscribe((event) => {
+      if (event.query.queryHash === meQueryHash) check();
+    });
+  }, [qc]);
+}
+const meQueryHash = hashKey(meQuery.queryKey);
 
 function RootError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();

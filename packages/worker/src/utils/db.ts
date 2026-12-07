@@ -112,14 +112,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS activity_once_per_task ON activity (user_id, t
   WHERE type IN ('task_started', 'task_finished');
 CREATE UNIQUE INDEX IF NOT EXISTS activity_once_per_day ON activity (user_id, date) WHERE type = 'all_done';
 
+-- Browsers with Web Push turned on. Like iPhones (apns_devices), a browser gets pushes only while the
+-- session that registered it lasts, so signing out, also elsewhere or by resetting the password, stops them.
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   endpoint TEXT PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
   p256dh TEXT NOT NULL,
   auth TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
+-- For databases from before subscriptions belonged to a session. Older ones can't be matched to one, so
+-- they go: each browser registers its subscription again the next time it opens the app signed in.
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS session_hash TEXT REFERENCES sessions(token_hash) ON DELETE CASCADE;
+DELETE FROM push_subscriptions WHERE session_hash IS NULL;
+ALTER TABLE push_subscriptions ALTER COLUMN session_hash SET NOT NULL;
 
 -- iPhones running the native app (see utils/apns.ts). A device gets pushes only while the session
 -- that registered it lasts, so signing out anywhere, or a password reset, stops them.
