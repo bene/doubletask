@@ -27,7 +27,7 @@ Nobody else sees your tasks. There are no public profiles, feeds or search.
 ## Services we use
 
 - **Hosting:** [hosting provider, country], where the DoubleTask server and its database run.
-- **Email:** [email provider], to send account emails (email confirmation, password reset, password change notice).
+- **Email:** [email provider], to send account emails (email confirmation, password reset, password change notice, account deletion confirmation).
 - **Push notifications:** Apple Push Notification service delivers notifications to iPhones and iPads. Browser notifications go through your browser's push service (for example Google, Mozilla or Apple). They receive the notification's text and the push token, nothing else.
 
 ## On your device
@@ -36,7 +36,7 @@ The iPhone and iPad app keeps your session token in the iOS keychain, and a copy
 
 ## How long we keep it
 
-Your data stays as long as you have an account. When you delete your account in the app (Settings → Delete Account), your account, tasks, activity, sessions and push tokens are deleted.
+Your data stays as long as you have an account. When you delete your account in the app or on the web (Settings → Delete Account), your account, tasks, activity, sessions and push tokens are deleted right away, and your buddy is unpaired. If you had confirmed your email address, we send one last email to say it's done.
 
 ## Your rights
 

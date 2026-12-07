@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellRing, HeartCrack, LogOut, Monitor, Moon, Send, Sun } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { DeleteAccountButton } from "../../components/DeleteAccount";
 import { PageHeader } from "../../components/PageHeader";
 import { InstallCard } from "../../components/PwaPrompts";
 import { UserAvatar } from "../../components/UserAvatar";
@@ -318,7 +319,7 @@ function Settings() {
       <Buddy me={me} />
       <Notifications me={me} />
       <Appearance />
-      <div className="flex justify-center pt-2">
+      <div className="flex flex-wrap justify-center gap-2 pt-2">
         <Button
           variant="ghost"
           onPress={async () => {
@@ -328,6 +329,7 @@ function Settings() {
         >
           <LogOut className="size-4" /> Sign out
         </Button>
+        <DeleteAccountButton me={me} />
       </div>
     </div>
   );

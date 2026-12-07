@@ -3,6 +3,7 @@ import SwiftUI
 /// After sign-up: add your buddy, then turn on notifications. DoubleTask works in pairs, so there's no skipping step one.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
+    @State private var deletingAccount = false
 
     var body: some View {
         NavigationStack {
@@ -34,10 +35,14 @@ struct OnboardingView: View {
                             Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                                 Task { await model.signOut() }
                             }
+                            Button("Delete Account", systemImage: "trash", role: .destructive) {
+                                deletingAccount = true
+                            }
                         }
                     }
                 }
             }
+            .sheet(isPresented: $deletingAccount) { DeleteAccountSheet() }
         }
         .tint(Palette.accent)
     }

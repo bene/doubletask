@@ -2,7 +2,7 @@
 
 ## Blocking
 
-- [ ] **Account deletion in the app.** App Review rejects apps that let people create an account but not delete it from within the app (guideline 5.1.1(v)). DoubleTask has no way to delete an account yet: not in the app, the web app or the API. The privacy policy, support page and review notes already describe *Settings → Delete Account*.
+- [x] **Account deletion in the app.** App Review rejects apps that let people create an account but not delete it from within the app (guideline 5.1.1(v)). *Settings → Delete Account* in the iOS app and the web app deletes the account after asking for its password (`DELETE /api/me`). Before there's a buddy, it's in the pairing screen's *…* menu (iOS) or under it (web).
 - [ ] **Privacy policy and support pages online.** App Store Connect needs both URLs. The listing uses `https://doubletask.app/privacy` and `https://doubletask.app/support`; the texts are in `privacy-policy.md` and `support.md`. Change the URLs in `listing.md` and `support.md` if they go elsewhere.
 - [ ] **Placeholders filled in:** everything in `[brackets]` in `privacy-policy.md`, `support.md` and `listing.md` (contact email, who runs DoubleTask, hosting and email providers, review accounts).
 - [ ] **Paid Apple Developer Program membership.** Personal (free) teams can't publish to the App Store or use push notifications.
@@ -17,7 +17,8 @@
 ## On the server
 
 - [ ] `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID` set (an APNs key from *Certificates, Identifiers & Profiles → Keys*), so iPhones get push notifications.
-- [ ] The review account and its buddy exist and have tasks (see *App Review Information* in `listing.md`).
+- [ ] The server is deployed with account deletion (`DELETE /api/me`) before the build goes to review: the app's *Delete Account* needs it.
+- [ ] The review account and its buddy exist and have tasks (see *App Review Information* in `listing.md`). App Review may try *Delete Account* on it: set it up again before resubmitting.
 
 ## In App Store Connect
 

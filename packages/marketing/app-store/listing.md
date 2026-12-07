@@ -190,7 +190,7 @@ Things to try:
 • Progress tab: streaks and heatmaps.
 • Settings → Notifications: turn on push notifications and send a test notification.
 
-Accounts are created in the app with an email address and a password. Shared content (task titles, cheers) is only visible to the one buddy you paired with through an invite; ending the pairing in Settings stops sharing immediately. Account deletion: Settings → [Delete Account].
+Accounts are created in the app with an email address and a password. Shared content (task titles, cheers) is only visible to the one buddy you paired with through an invite; ending the pairing in Settings stops sharing immediately. Account deletion: Settings → Delete Account, at the bottom, confirmed with the account's password.
 
 The app has no in-app purchases, ads, or tracking.
 ```

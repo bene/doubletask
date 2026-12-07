@@ -40,6 +40,16 @@ extension AppModel {
         resetSession()
     }
 
+    /// Deletes the account for good. The server asks for the password again, and drops this iPhone's push
+    /// registration along with everything else.
+    func deleteAccount(password: String) async throws {
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
+        let _: Ignored = try await api.send("DELETE", "/me", body: ["password": password])
+        resetSession()
+        toasts.success("Your account was deleted", message: "Thanks for doubling up.")
+    }
+
     // MARK: - Buddy
 
     func invitePreview(_ code: String) async throws -> InvitePreview {

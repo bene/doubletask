@@ -11,6 +11,7 @@ Plan tomorrow with a buddy, work side by side, and keep your streaks alive.
 - **Streaks.** A day counts when at least one task was planned and every planned task got done. There are personal streaks, a duo streak (days you *both* nailed it), and a calendar heatmap for each person.
 - **Focus room.** A side-by-side stopwatch view of you and your buddy, with Screen Wake Lock and full screen.
 - **Account emails.** After signing up you get a link to confirm your email, and the app shows a reminder until you do. *Forgot password?* on the sign-in page emails a reset link; resetting signs you out everywhere else and sends a "your password was changed" notice.
+- **Deleting your account.** *Settings → Delete account* (or, without a buddy yet, on the pairing screen) asks for your password, then deletes the account and everything in it: tasks, repeats, activity, sessions and push subscriptions. The buddy is unpaired and told, as with *Unpair*. A confirmed address gets one last email.
 
 ## Stack
 

@@ -19,6 +19,9 @@ enum AppTab: Hashable {
     private(set) var me: Me?
     /// Set after pairing during onboarding, until "Let's go": the "Stay in sync" step.
     var showsPairedWelcome = false
+    /// While the server deletes the account. Its live stream can tell this iPhone before the answer arrives,
+    /// and the 401 that follows isn't news: `deleteAccount` signs out itself.
+    @ObservationIgnored var isDeletingAccount = false
     let api: APIClient
     var serverURL: URL { api.baseURL }
 
@@ -373,7 +376,7 @@ enum AppTab: Hashable {
 
     /// The server no longer knows our session (signed out elsewhere, password reset).
     private func sessionEnded() {
-        guard api.token != nil else { return }
+        guard api.token != nil, !isDeletingAccount else { return }
         resetSession()
         toasts.show("You've been signed out", message: "Please sign in again.", symbol: "person.crop.circle.badge.exclamationmark")
     }

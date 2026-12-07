@@ -1,4 +1,4 @@
-import { passwordChanged, resetPassword, verifyEmail } from "@doubletask/emails";
+import { accountDeleted, passwordChanged, resetPassword, verifyEmail } from "@doubletask/emails";
 import type { H3Event } from "nitro/h3";
 import { publicUrl, sendMail } from "./mail.ts";
 import { issueToken, TOKEN_HOURS } from "./tokens.ts";
@@ -48,6 +48,18 @@ export async function sendPasswordChangedEmail(event: H3Event, user: UserRow) {
     changedAt: Date.now(),
     timezone: user.timezone,
     resetUrl: `${base.appUrl}/forgot-password`,
+  });
+  await sendMail(user.email, email);
+}
+
+/** `user` is the row as it was before it was deleted. */
+export async function sendAccountDeletedEmail(event: H3Event, user: UserRow) {
+  const email = await accountDeleted({
+    ...urls(event),
+    name: user.name,
+    email: user.email,
+    deletedAt: Date.now(),
+    timezone: user.timezone,
   });
   await sendMail(user.email, email);
 }

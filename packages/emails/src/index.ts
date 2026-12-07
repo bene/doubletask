@@ -1,10 +1,11 @@
 import { createElement, type FunctionComponent } from "react";
 import { render, toPlainText } from "react-email";
+import AccountDeleted, { type AccountDeletedProps } from "../emails/account-deleted.tsx";
 import PasswordChanged, { type PasswordChangedProps } from "../emails/password-changed.tsx";
 import ResetPassword, { type ResetPasswordProps } from "../emails/reset-password.tsx";
 import VerifyEmail, { type VerifyEmailProps } from "../emails/verify-email.tsx";
 
-export type { PasswordChangedProps, ResetPasswordProps, VerifyEmailProps };
+export type { AccountDeletedProps, PasswordChangedProps, ResetPasswordProps, VerifyEmailProps };
 
 /** A rendered email, ready to send. */
 export interface Email {
@@ -26,3 +27,5 @@ export const resetPassword = (props: ResetPasswordProps) => build(ResetPassword,
 
 export const passwordChanged = (props: PasswordChangedProps) =>
   build(PasswordChanged, "Your DoubleTask password was changed", props);
+
+export const accountDeleted = (props: AccountDeletedProps) => build(AccountDeleted, "Your DoubleTask account was deleted", props);

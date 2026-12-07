@@ -344,6 +344,7 @@ private struct AccountSection: View {
     @Environment(AppModel.self) private var model
     @State private var confirming = false
     @State private var signingOut = false
+    @State private var deletingAccount = false
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -390,6 +391,20 @@ private struct AccountSection: View {
                     Text("\(Format.plural(model.outbox.count, "change")) you made offline haven't synced yet and will be lost. You'll also stop getting notifications on this iPhone until you sign in again.")
                 }
             }
+
+            Button(role: .destructive) {
+                deletingAccount = true
+            } label: {
+                HStack {
+                    Spacer()
+                    Text("Delete Account")
+                    Spacer()
+                }
+            }
+            .foregroundStyle(.red)
+            .disabled(signingOut)
+            .surfaceRow()
+            .sheet(isPresented: $deletingAccount) { DeleteAccountSheet() }
         } footer: {
             Text("Made for two. Plan tomorrow together, then get it done side by side.")
                 .frame(maxWidth: .infinity)

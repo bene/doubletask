@@ -5,6 +5,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, BellRing, Check, Copy, LogOut, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AuthLayout } from "../components/AuthLayout";
+import { DeleteAccountButton } from "../components/DeleteAccount";
 import { InstallCard } from "../components/PwaPrompts";
 import { QrCode } from "../components/QrCode";
 import { UserAvatar } from "../components/UserAvatar";
@@ -243,17 +244,20 @@ function Onboarding() {
     <AuthLayout>
       {me.buddy ? <StayInSync me={me} /> : <AddBuddy me={me} />}
       {!me.buddy && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mx-auto mt-8 flex text-muted"
-          onPress={async () => {
-            await signOut(qc);
-            void navigate({ to: "/login" });
-          }}
-        >
-          <LogOut className="size-4" /> Sign out
-        </Button>
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted"
+            onPress={async () => {
+              await signOut(qc);
+              void navigate({ to: "/login" });
+            }}
+          >
+            <LogOut className="size-4" /> Sign out
+          </Button>
+          <DeleteAccountButton me={me} size="sm" />
+        </div>
       )}
     </AuthLayout>
   );

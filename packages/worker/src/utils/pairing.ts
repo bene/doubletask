@@ -29,3 +29,15 @@ export async function pairUsers(a: UserRow, b: UserRow) {
   await notify(a, b.id, { type: "paired" });
   await notify(b, a.id, { type: "paired" });
 }
+
+/** End `user`'s pairing, if they have one, and tell the buddy. */
+export async function unpairUser(user: UserRow) {
+  const buddyId = user.buddy_id;
+  if (buddyId) {
+    await run("UPDATE users SET buddy_id = NULL, paired_at = NULL WHERE id IN ($1, $2)", user.id, buddyId);
+    await notify(user, buddyId, { type: "unpaired" });
+    publish([user.id, buddyId], { type: "buddy" });
+  }
+  user.buddy_id = null;
+  user.paired_at = null;
+}
