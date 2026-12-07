@@ -14,6 +14,7 @@ enum Format {
     private static let weekdayShort = dayFormatter("EEE")
     private static let monthDay = dayFormatter("MMMd")
     private static let monthOnly = dayFormatter("MMM")
+    private static let monthDayLong = dayFormatter("MMMMd")
     private static let fullDate = dayFormatter("EEEMMMdyyyy")
 
     /// "Saturday, December 6"
@@ -24,6 +25,10 @@ enum Format {
     static func fullDate(_ day: String) -> String { fullDate.string(from: DayKey.date(day)) }
     /// "Dec"
     static func month(_ day: String) -> String { monthOnly.string(from: DayKey.date(day)) }
+    /// "Sat"
+    static func weekday(_ day: String) -> String { weekdayShort.string(from: DayKey.date(day)) }
+    /// "December 6"
+    static func dayOfYear(_ day: String) -> String { monthDayLong.string(from: DayKey.date(day)) }
 
     /// Another day, seen from `from`: "yesterday", "Mon", "Nov 28".
     static func dayFrom(_ day: String, from: String) -> String {

@@ -1,7 +1,7 @@
 import Foundation
 
 // A port of packages/shared/src/repeat.ts. The server has the final say; the app uses this to
-// describe rules, preview their next days and offer presets.
+// describe rules and preview their next days.
 
 nonisolated enum RepeatFreq: String, Codable, CaseIterable, Hashable, Sendable {
     case daily, weekly, monthly, yearly
@@ -223,21 +223,5 @@ nonisolated enum RepeatCopy {
         }
         if let until = r.until { text += ", until \(shortDate(until))" }
         return text
-    }
-
-    /// The quick choices, like Reminders: they follow the day the repeat starts on.
-    static func presets(anchor: String) -> [(id: String, label: String, rule: Repeat?)] {
-        let weekday = DayKey.weekday(anchor)
-        let rules: [(String, Repeat?)] = [
-            ("never", nil),
-            ("daily", Repeat(freq: .daily)),
-            ("weekdays", Repeat(freq: .weekly, weekdays: [1, 2, 3, 4, 5])),
-            ("weekends", Repeat(freq: .weekly, weekdays: [0, 6])),
-            ("weekly", Repeat(freq: .weekly, weekdays: [weekday])),
-            ("biweekly", Repeat(freq: .weekly, interval: 2, weekdays: [weekday])),
-            ("monthly", Repeat(freq: .monthly, monthDays: [DayKey.parts(anchor).day])),
-            ("yearly", Repeat(freq: .yearly)),
-        ]
-        return rules.map { id, rule in (id, rule.map { describe($0, start: anchor) } ?? "Never", rule) }
     }
 }
