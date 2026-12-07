@@ -33,6 +33,7 @@ export function clearPending() {
 }
 
 export const hasPending = () => ops.length > 0;
+export const pendingCount = () => ops.length;
 
 function applyToTasks(tasks: Task[], date: string) {
   let next = tasks;

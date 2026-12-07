@@ -81,18 +81,21 @@ const broadcast = async (message: SwMessage) => {
 };
 
 let replaying: Promise<void> | null = null;
+/** Goes up when the queue is cleared, so a replay under way stops and doesn't put back what it was sending. */
+let generation = 0;
 
 /** Replay queued writes in order. Shared by Background Sync and the page's "I'm online" message. */
 function replay(queue: Queue) {
   replaying ??= (async () => {
+    const started = generation;
     let entry;
-    while ((entry = await queue.shiftRequest())) {
+    while (started === generation && (entry = await queue.shiftRequest())) {
       try {
         const res = await fetch(entry.request.clone());
         // 4xx means the server rejected it for good (e.g. plan locked) — drop it.
         if (res.status >= 500) throw new Error(`Server error ${res.status}`);
       } catch (error) {
-        await queue.unshiftRequest(entry);
+        if (started === generation) await queue.unshiftRequest(entry);
         throw error;
       }
     }
@@ -108,6 +111,14 @@ const mutationQueue = new Queue("mutations", {
   maxRetentionTime: 60 * 24 * LIMITS.offlineDays,
   onSync: ({ queue }) => replay(queue),
 });
+
+/** On sign-out: queued writes carry no account of their own, so they'd go out as whoever signs in next. */
+async function clearQueue(queue: Queue) {
+  generation++;
+  while (await queue.shiftRequest()) {
+    // dropped
+  }
+}
 
 const isQueueable = (url: URL, method: string) =>
   url.origin === self.location.origin &&
@@ -243,4 +254,6 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
   if (event.data?.type === "CLEAR_API_CACHE") event.waitUntil(caches.delete(API_CACHE));
   if (event.data?.type === "REPLAY_QUEUE") event.waitUntil(replay(mutationQueue).catch(() => undefined));
+  // The page waits for the answer, so it doesn't sign anyone in before the queue is empty.
+  if (event.data?.type === "CLEAR_QUEUE") event.waitUntil(clearQueue(mutationQueue).finally(() => event.ports[0]?.postMessage("done")));
 });

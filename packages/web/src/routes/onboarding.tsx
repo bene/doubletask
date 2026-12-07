@@ -2,17 +2,18 @@ import type { Me } from "@doubletask/shared";
 import { Button, Card, InputOTP, REGEXP_ONLY_DIGITS_AND_CHARS, Spinner, toast } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BellRing, Check, Copy, LogOut, Share2 } from "lucide-react";
+import { ArrowRight, BellRing, Check, Copy, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AuthLayout } from "../components/AuthLayout";
 import { DeleteAccountButton } from "../components/DeleteAccount";
 import { InstallCard } from "../components/PwaPrompts";
 import { QrCode } from "../components/QrCode";
+import { SignOutButton } from "../components/SignOut";
 import { UserAvatar } from "../components/UserAvatar";
 import { api } from "../lib/api";
 import { celebrate } from "../lib/celebrate";
 import { enablePush, getPushState, shareOrCopy, type PushState } from "../lib/pwa";
-import { meQuery, signOut } from "../lib/queries";
+import { meQuery } from "../lib/queries";
 
 export const Route = createFileRoute("/onboarding")({
   beforeLoad: async ({ context }) => {
@@ -227,8 +228,6 @@ function StayInSync({ me }: { me: Me }) {
 
 function Onboarding() {
   const { data: me } = useQuery(meQuery);
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   const hadBuddy = useRef(!!me?.buddy);
 
   // Celebrate the moment the pairing happens (either side).
@@ -245,17 +244,7 @@ function Onboarding() {
       {me.buddy ? <StayInSync me={me} /> : <AddBuddy me={me} />}
       {!me.buddy && (
         <div className="mt-8 flex flex-wrap justify-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted"
-            onPress={async () => {
-              await signOut(qc);
-              void navigate({ to: "/login" });
-            }}
-          >
-            <LogOut className="size-4" /> Sign out
-          </Button>
+          <SignOutButton size="sm" className="text-muted" />
           <DeleteAccountButton me={me} size="sm" />
         </div>
       )}

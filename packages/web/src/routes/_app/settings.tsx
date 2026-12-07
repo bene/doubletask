@@ -16,15 +16,16 @@ import {
 } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BellRing, HeartCrack, LogOut, Monitor, Moon, Send, Sun } from "lucide-react";
+import { BellRing, HeartCrack, Monitor, Moon, Send, Sun } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DeleteAccountButton } from "../../components/DeleteAccount";
 import { PageHeader } from "../../components/PageHeader";
 import { InstallCard } from "../../components/PwaPrompts";
+import { SignOutButton } from "../../components/SignOut";
 import { UserAvatar } from "../../components/UserAvatar";
 import { api } from "../../lib/api";
 import { disablePush, enablePush, getPushState, isStandalone, type PushState } from "../../lib/pwa";
-import { meQuery, signOut, useSaveProfile } from "../../lib/queries";
+import { meQuery, useSaveProfile } from "../../lib/queries";
 import { useAppTheme } from "../../lib/theme";
 
 export const Route = createFileRoute("/_app/settings")({ component: Settings });
@@ -309,8 +310,6 @@ function Appearance() {
 
 function Settings() {
   const { data: me } = useQuery(meQuery);
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   if (!me) return null;
   return (
     <div className="space-y-4">
@@ -320,15 +319,7 @@ function Settings() {
       <Notifications me={me} />
       <Appearance />
       <div className="flex flex-wrap justify-center gap-2 pt-2">
-        <Button
-          variant="ghost"
-          onPress={async () => {
-            await signOut(qc);
-            void navigate({ to: "/login" });
-          }}
-        >
-          <LogOut className="size-4" /> Sign out
-        </Button>
+        <SignOutButton />
         <DeleteAccountButton me={me} />
       </div>
     </div>

@@ -19,7 +19,7 @@ import { api, ApiError, isQueued, type Queued } from "./api";
 import { celebrate } from "./celebrate";
 import { formatShortDate } from "./format";
 import { addPending, applyPending, clearPending } from "./pending";
-import { haptic, postToServiceWorker } from "./pwa";
+import { askServiceWorker, haptic, postToServiceWorker } from "./pwa";
 
 export type Who = "me" | "buddy";
 
@@ -361,19 +361,29 @@ export function useResendVerification() {
   });
 }
 
+/**
+ * Only once the server has ended the session: its cookie can't be removed from here, so offline this would
+ * leave the browser signed in. Changes made offline that haven't synced yet are dropped, as in the iOS app.
+ */
 export async function signOut(qc: QueryClient) {
-  await api("/auth/logout", { body: {} }).catch(() => undefined);
-  postToServiceWorker({ type: "CLEAR_API_CACHE" });
-  qc.clear();
-  qc.setQueryData(meQuery.queryKey, null);
+  await api("/auth/logout", { body: {} });
+  await forgetSession(qc);
 }
 
 /** Delete the account (the server asks for the password again), then forget it on this device. */
 export async function deleteAccount(qc: QueryClient, password: string) {
   await api("/me", { method: "DELETE", body: { password } });
-  // Changes waiting to sync have nowhere to go now.
+  await forgetSession(qc);
+}
+
+/**
+ * Forget what this browser holds for the account that was signed in: its cached data, and changes still
+ * waiting to sync, which would otherwise go out as whoever signs in next. `next` is who's signed in now.
+ */
+export async function forgetSession(qc: QueryClient, next: Me | null = null) {
   clearPending();
   postToServiceWorker({ type: "CLEAR_API_CACHE" });
+  await askServiceWorker({ type: "CLEAR_QUEUE" });
   qc.clear();
-  qc.setQueryData(meQuery.queryKey, null);
+  qc.setQueryData(meQuery.queryKey, next);
 }

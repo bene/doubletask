@@ -6,8 +6,7 @@ import { Link2Off } from "lucide-react";
 import { useState } from "react";
 import { AuthIcon, AuthLayout } from "../components/AuthLayout";
 import { api } from "../lib/api";
-import { postToServiceWorker } from "../lib/pwa";
-import { meQuery } from "../lib/queries";
+import { forgetSession } from "../lib/queries";
 
 export const Route = createFileRoute("/reset-password")({
   validateSearch: (s: Record<string, unknown>): { token?: string } => ({
@@ -72,9 +71,7 @@ function ResetPassword() {
           try {
             const me = await api<Me>("/auth/reset-password", { body: { token, password } });
             // This browser may have been signed in as someone else: start from a clean slate, like signing out.
-            postToServiceWorker({ type: "CLEAR_API_CACHE" });
-            qc.clear();
-            qc.setQueryData(meQuery.queryKey, me);
+            await forgetSession(qc, me);
             toast.success("Password updated", { description: "You're signed in." });
             await navigate({ to: "/" });
           } catch (err) {

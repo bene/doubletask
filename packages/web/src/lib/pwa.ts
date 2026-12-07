@@ -179,3 +179,15 @@ export function haptic(pattern: number | number[] = 12) {
 export function postToServiceWorker(message: { type: string }) {
   navigator.serviceWorker?.controller?.postMessage(message);
 }
+
+/** Like postToServiceWorker, but waits until the worker has handled it, or a few seconds: an older one may not know it. */
+export async function askServiceWorker(message: { type: string }, timeout = 3000) {
+  const worker = (await navigator.serviceWorker?.getRegistration())?.active;
+  if (!worker) return;
+  await new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve();
+    setTimeout(resolve, timeout);
+    worker.postMessage(message, [channel.port2]);
+  });
+}
