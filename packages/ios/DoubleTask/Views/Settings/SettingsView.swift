@@ -372,6 +372,8 @@ private struct AccountSection: View {
                     if signingOut { ProgressView() } else { Text("Sign Out") }
                     Spacer()
                 }
+                // The separator starts where the text does, which is mid-row here: start it at the row's edge.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
             .foregroundStyle(.red)
             .disabled(signingOut)
@@ -400,6 +402,7 @@ private struct AccountSection: View {
                     Text("Delete Account")
                     Spacer()
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
             .foregroundStyle(.red)
             .disabled(signingOut)
