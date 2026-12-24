@@ -98,6 +98,17 @@ export interface History {
   perfectDays: number;
 }
 
+/** A task still to do today, as the iOS home screen widgets list it. */
+export interface WidgetTask {
+  id: string;
+  title: string;
+  status: Exclude<TaskStatus, "done">;
+  /** Added after the plan for its day was locked — doesn't count toward streaks. */
+  late: boolean;
+  /** Not finished on an earlier day, so it moved here: the first day it was planned for. */
+  carriedFrom: string | null;
+}
+
 /** One person's slice of the iOS home screen widgets. */
 export interface WidgetPerson {
   name: string;
@@ -108,6 +119,8 @@ export interface WidgetPerson {
   done: number;
   /** Title of the task they're working on right now. */
   doing: string | null;
+  /** Today's unfinished tasks, extras included: the one in progress first, then in the order of their list. */
+  due: WidgetTask[];
   streak: number;
   /** Recent days, oldest first, for the calendar heatmap. */
   days: DayStat[];

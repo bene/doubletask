@@ -333,8 +333,8 @@ enum AppTab: Hashable {
 
     // MARK: - Deep links
 
-    /// `doubletask://join/ABC123`, `https://<server>/join/ABC123`, `doubletask://plan`, and the paths
-    /// push notifications carry (`/plan`, `/?view=buddy`).
+    /// `doubletask://join/ABC123`, `https://<server>/join/ABC123`, `doubletask://plan`, `doubletask://today?view=me`,
+    /// and the paths push notifications carry (`/plan`, `/?view=buddy`).
     func open(_ url: URL) {
         var segments = url.pathComponents.filter { $0 != "/" }
         if url.scheme == "doubletask", let host = url.host(), !host.isEmpty { segments.insert(host, at: 0) }
@@ -361,7 +361,11 @@ enum AppTab: Hashable {
             todaySegment = .buddy
         default:
             tab = .today
-            if query.contains(where: { $0.name == "view" && $0.value == "buddy" }) { todaySegment = .buddy }
+            switch query.first(where: { $0.name == "view" })?.value {
+            case "buddy": todaySegment = .buddy
+            case "me": todaySegment = .me
+            default: break
+            }
         }
     }
 

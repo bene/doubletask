@@ -65,20 +65,44 @@ struct Provider: TimelineProvider {
 extension WidgetData {
     static let preview: WidgetData = {
         let today = DayKey.string(from: .now)
-        func history(seed: Int) -> [Day] {
-            (1...180).map { offset in
-                let planned = (offset * seed) % 5 + 1
-                let done = (offset * 7 + seed) % 4 == 0 ? planned / 2 : planned
-                return Day(date: DayKey.adding(-offset, to: today), planned: planned, done: done)
-            }.reversed()
+        func task(_ title: String, doing: Bool = false, late: Bool = false, carriedFrom: Int? = nil) -> DueTask {
+            DueTask(id: title, title: title, status: doing ? .doing : .todo, late: late,
+                    carriedFrom: carriedFrom.map { DayKey.adding(-$0, to: today) })
         }
         return WidgetData(
-            me: Person(name: "Alex", today: today, planned: 5, done: 3, doing: "Write the project update", streak: 6,
-                       days: history(seed: 3) + [Day(date: today, planned: 5, done: 3)]),
-            buddy: Person(name: "Sam", today: today, planned: 4, done: 4, doing: nil, streak: 12,
-                          days: history(seed: 5) + [Day(date: today, planned: 4, done: 4)]),
+            me: Person(name: "Alex", today: today, planned: 7, done: 2, doing: "Write the project update",
+                       due: [
+                           task("Write the project update", doing: true),
+                           task("Call the dentist about Thursday"),
+                           task("Pick up the dry cleaning", carriedFrom: 1),
+                           task("Reply to Jo's email"),
+                           task("30 minutes of Spanish"),
+                           task("Water the plants", late: true),
+                       ],
+                       streak: 6, days: history(today: today, seed: 3, planned: 7, done: 2)),
+            buddy: Person(name: "Sam", today: today, planned: 4, done: 3, doing: "Read for book club",
+                          due: [task("Read for book club", doing: true)],
+                          streak: 12, days: history(today: today, seed: 5, planned: 4, done: 3)),
             duoStreak: 4,
             serverTime: Date.now.timeIntervalSince1970 * 1000
         )
     }()
+
+    static let previewAllDone = WidgetData(
+        me: Person(name: preview.me.name, today: preview.me.today, planned: 5, done: 5, doing: nil, due: [],
+                   streak: 7, days: preview.me.days),
+        buddy: preview.buddy,
+        duoStreak: preview.duoStreak,
+        serverTime: preview.serverTime
+    )
+
+    /// The past half year, then today.
+    private static func history(today: String, seed: Int, planned: Int, done: Int) -> [Day] {
+        let past: [Day] = (1...180).map { offset in
+            let planned = (offset * seed) % 5 + 1
+            let done = (offset * 7 + seed) % 4 == 0 ? planned / 2 : planned
+            return Day(date: DayKey.adding(-offset, to: today), planned: planned, done: done)
+        }
+        return past.reversed() + [Day(date: today, planned: planned, done: done)]
+    }
 }
